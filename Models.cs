@@ -142,6 +142,10 @@ public sealed class BoardData
     /// <summary>新手教程最后勾了“不再显示”。没勾过就不写（每次打开都显示）。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? TutorialOff { get; set; }
+
+    /// <summary>界面语言（zh-Hans / en）。第一次打开时在语言页选，选之前不写。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Language { get; set; }
     public string AiProvider { get; set; } = AiProviders.ClaudeCodeId;
     public Dictionary<string, string> AiModels { get; set; } = new();
     public Dictionary<string, string> AiUrls { get; set; } = new();
@@ -205,8 +209,9 @@ public sealed class Store
     public BoardInfo Current => Index.Boards.First(b => b.Id == Index.CurrentId);
     public KeyStore Keys { get; }
 
-    /// <summary>启动时读取失败留下的提示，界面显示一次。</summary>
-    public string? LoadWarning { get; private set; }
+    /// <summary>启动时读取失败留下的提示，界面显示一次。读取时语言还没定，所以等显示时再翻译。</summary>
+    public string? LoadWarning => _loadWarning?.Invoke();
+    private Func<string>? _loadWarning;
 
     /// <summary>每个文件最后一次写入（或读到）的内容，用来判断有没有变化。</summary>
     private readonly Dictionary<string, string> _written = new();
@@ -229,6 +234,7 @@ public sealed class Store
         Keys = new KeyStore(Dir);
 
         Main = LoadFile(MainFile);
+        L.Use(Main.Language ?? L.SystemDefault);
         LoadIndex();
         Data = Index.CurrentId == MainId ? Main : LoadFile(Current.File);
         PhotoStore.CleanUp(Dir);
@@ -279,14 +285,24 @@ public sealed class Store
         {
             // 索引坏了不影响各块板自己的文件：只能先回到原来那块，其他板的文件都还在
             Index = new BoardIndex();
-            LoadWarning = "木板列表文件损坏，暂时只显示原来的木板，其他木板的数据文件仍在数据目录里";
+            _loadWarning = () => L.T("木板列表文件损坏，暂时只显示原来的木板，其他木板的数据文件仍在数据目录里");
         }
 
         // 原来那块板永远在第一位；还没建过新板时，索引只存在于内存里，不写文件
         if (Index.Boards.All(b => b.Id != MainId))
-            Index.Boards.Insert(0, new BoardInfo { Id = MainId, Name = "软木板", File = MainFile });
+            Index.Boards.Insert(0, new BoardInfo { Id = MainId, Name = L.T("软木板"), File = MainFile });
         Index.Boards.RemoveAll(b => b.Id != MainId && string.IsNullOrWhiteSpace(b.File));
         if (Index.Boards.All(b => b.Id != Index.CurrentId)) Index.CurrentId = MainId;
+    }
+
+    /// <summary>第一次选好语言：记下来，没建过新木板时第一块板的名字也跟着换。</summary>
+    public void SetLanguage(string lang)
+    {
+        Main.Language = lang;
+        L.Use(lang);
+        if (!File.Exists(IndexPath))
+            Index.Boards.First(b => b.Id == MainId).Name = L.T("软木板");
+        Save();
     }
 
     private void SaveIndex() => WriteIfChanged(IndexPath, JsonSerializer.Serialize(Index, Options));
@@ -371,10 +387,11 @@ public sealed class Store
         File.Copy(path, keep, true);
         if (TryRead(path + ".bak", out var backup))
         {
-            LoadWarning = "数据文件损坏，已从备份恢复";
+            _loadWarning = () => L.T("数据文件损坏，已从备份恢复");
             return backup;
         }
-        LoadWarning = $"数据文件损坏，原文件保留在 {Path.GetFileName(keep)}";
+        string kept = Path.GetFileName(keep);
+        _loadWarning = () => L.T($"数据文件损坏，原文件保留在 {kept}");
         return new BoardData();
     }
 

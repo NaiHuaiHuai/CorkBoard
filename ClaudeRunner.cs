@@ -116,7 +116,7 @@ public static class ClaudeRunner
 
         using var process = new Process { StartInfo = psi };
         try { process.Start(); }
-        catch (System.ComponentModel.Win32Exception ex) { throw new AiException($"无法启动 Claude：{ex.Message}"); }
+        catch (System.ComponentModel.Win32Exception ex) { throw new AiException(L.T($"无法启动 Claude：{ex.Message}")); }
 
         using var kill = timeout.Token.Register(() =>
         {
@@ -137,7 +137,7 @@ public static class ClaudeRunner
         string error = await stderr;
 
         cancel.ThrowIfCancellationRequested();
-        if (timeout.IsCancellationRequested) throw new AiException("Claude 超过 5 分钟没有返回，已停止");
+        if (timeout.IsCancellationRequested) throw new AiException(L.T("Claude 超过 5 分钟没有返回，已停止"));
 
         return ReadEnvelope(output, error, process.ExitCode);
     }
@@ -150,7 +150,7 @@ public static class ClaudeRunner
         {
             string message = error.Trim();
             bool login = IsLoginProblem(message);
-            throw new AiException(message.Length > 0 ? message : $"Claude 没有输出（退出码 {exitCode}）", login);
+            throw new AiException(message.Length > 0 ? message : L.T($"Claude 没有输出（退出码 {exitCode}）"), login);
         }
 
         try
@@ -161,7 +161,7 @@ public static class ClaudeRunner
             {
                 string result = root.TryGetProperty("result", out var r) && r.ValueKind == JsonValueKind.String ? r.GetString() ?? "" : "";
                 if (root.TryGetProperty("is_error", out var isError) && isError.ValueKind == JsonValueKind.True)
-                    throw new AiException(result.Length > 0 ? result : "Claude 返回了错误", IsLoginProblem(result));
+                    throw new AiException(result.Length > 0 ? result : L.T("Claude 返回了错误"), IsLoginProblem(result));
                 if (root.TryGetProperty("structured_output", out var structured) && structured.ValueKind == JsonValueKind.Object)
                     return structured.GetRawText();
                 return result;

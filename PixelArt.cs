@@ -9,7 +9,7 @@ public static class Pixel
 {
     public const int U = 2;
 
-    public static readonly string[] MaterialNames = { "软木", "灰毛毡", "墨绿毛毡" };
+    public static string[] MaterialNames => new[] { L.T("软木"), L.T("灰毛毡"), L.T("墨绿毛毡") };
 
     // ---------- 纹理 ----------
 
@@ -447,16 +447,16 @@ public static class Pixel
     public static string KindLabel(string kind) => kind switch
     {
         "bug" => "BUG",
-        "idea" => "灵感",
-        "todo" => "待办",
-        _ => "其他",
+        "idea" => L.T("灵感"),
+        "todo" => L.T("待办"),
+        _ => L.T("其他"),
     };
 
     public static string DoneLabel(string kind) => kind switch
     {
-        "bug" => "已修复",
-        "idea" => "已采用",
-        _ => "已完成",
+        "bug" => L.T("已修复"),
+        "idea" => L.T("已采用"),
+        _ => L.T("已完成"),
     };
 }
 

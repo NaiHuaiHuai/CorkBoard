@@ -80,11 +80,11 @@ public static class Ui
                 try
                 {
                     Clipboard.SetText(code);
-                    onCopied("代码已复制");
+                    onCopied(L.T("代码已复制"));
                 }
                 catch (System.Runtime.InteropServices.ExternalException)
                 {
-                    onCopied("剪贴板被占用，请再试一次");
+                    onCopied(L.T("剪贴板被占用，请再试一次"));
                 }
                 e.Handled = true;
             };
@@ -178,7 +178,7 @@ public static class Ui
     /// <summary>便签和清单的右键菜单。</summary>
     public static ContextMenu DeleteMenu(Action onDelete)
     {
-        var item = new MenuItem { Style = Style("PixelMenuItem"), Header = "删除" };
+        var item = new MenuItem { Style = Style("PixelMenuItem"), Header = L.T("删除") };
         AutomationProperties.SetAutomationId(item, "MenuDelete");
         item.Click += (_, _) => onDelete();
         var menu = new ContextMenu { Style = Style("PixelMenu") };
@@ -248,7 +248,7 @@ public sealed class NoteView : Grid
         text.MaxHeight = 240;
         text.TextTrimming = TextTrimming.CharacterEllipsis;
         _body.Children.Add(text);
-        var when = Ui.Text(Note.CreatedAt.ToString("MM-dd HH:mm"), Pixel.Muted, wrap: false);
+        var when = Ui.Text(L.Stamp(Note.CreatedAt), Pixel.Muted, wrap: false);
         when.Margin = new Thickness(0, 6, 0, 0);
         _body.Children.Add(when);
     }
@@ -409,11 +409,11 @@ public sealed class SheetView : Grid
     private FrameworkElement BuildAddRow()
     {
         var grid = new Grid { Margin = new Thickness(0, 6, 0, 0) };
-        var hint = Ui.Text("+ 添加一条", Pixel.Muted, wrap: false);
+        var hint = Ui.Text(L.T("+ 添加一条"), Pixel.Muted, wrap: false);
         hint.IsHitTestVisible = false;
         hint.Margin = new Thickness(0);
         var box = Ui.Input();
-        AutomationProperties.SetName(box, "添加一条");
+        AutomationProperties.SetName(box, L.T("添加一条"));
         AutomationProperties.SetAutomationId(box, "AddItem");
         box.TextChanged += (_, _) => hint.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Hidden;
         box.PreviewKeyDown += (_, e) =>
@@ -517,7 +517,7 @@ public sealed class SheetView : Grid
                 _ => Pixel.CheckEmpty,
             }),
         };
-        AutomationProperties.SetName(check, $"勾选：{item.Text}");
+        AutomationProperties.SetName(check, L.T($"勾选：{item.Text}"));
         AutomationProperties.SetItemStatus(check, item.State.ToString());
         check.Click += (_, _) =>
         {
@@ -535,8 +535,8 @@ public sealed class SheetView : Grid
         FillBody(body, item);
 
         // 划掉按钮：悬停才出现，不干扰阅读
-        var strike = Ui.Bare(item.State == ItemState.Struck ? "复" : "划",
-            item.State == ItemState.Struck ? $"恢复：{item.Text}" : $"划掉：{item.Text}", () =>
+        var strike = Ui.Bare(item.State == ItemState.Struck ? L.T("复") : L.T("划"),
+            item.State == ItemState.Struck ? L.T($"恢复：{item.Text}") : L.T($"划掉：{item.Text}"), () =>
             {
                 bool wasDone = Sheet.AllDone();
                 item.State = item.State == ItemState.Struck ? ItemState.Open : ItemState.Struck;
@@ -544,6 +544,8 @@ public sealed class SheetView : Grid
                 RefreshItems();
                 _board.OnSheetChanged(Sheet, wasDone);
             });
+        // 英文没有单字可用，换成像素小图标：带删除线的 S、往回的箭头
+        if (L.IsEnglish) strike.Content = Ui.Sprite(item.State == ItemState.Struck ? RestoreIcon : StrikeIcon);
         strike.Opacity = 0;
         Grid.SetColumn(strike, 2);
         row.Children.Add(strike);
@@ -552,6 +554,26 @@ public sealed class SheetView : Grid
 
         return row;
     }
+
+    private static readonly BitmapSource StrikeIcon = Pixel.Sprite(
+        "..oooo..",
+        ".oo..oo.",
+        ".oo.....",
+        "oooooooo",
+        ".....oo.",
+        ".oo..oo.",
+        "..oooo..",
+        "........");
+
+    private static readonly BitmapSource RestoreIcon = Pixel.Sprite(
+        "..o.....",
+        ".oo.....",
+        "oooooo..",
+        ".oo...o.",
+        "..o....o",
+        ".......o",
+        "......o.",
+        "..oooo..");
 
     private void FillBody(StackPanel body, Item item)
     {
@@ -571,9 +593,9 @@ public sealed class SheetView : Grid
         if (item.State == ItemState.Done)
             chips.Children.Add(Ui.Chip(Pixel.DoneLabel(Sheet.Kind), Pixel.Green));
         if (item.Priority == "high" && !closed)
-            chips.Children.Add(Ui.Chip("高优先级", Pixel.Red));
+            chips.Children.Add(Ui.Chip(L.T("高优先级"), Pixel.Red));
         if (item.Priority == "low" && !closed)
-            chips.Children.Add(Ui.Chip("不急", Pixel.Muted));
+            chips.Children.Add(Ui.Chip(L.T("不急"), Pixel.Muted));
         if (item.Project.Length > 0)
             chips.Children.Add(Ui.Chip(item.Project, Pixel.Brush(0xDCCBA8), Pixel.Ink));
         if (chips.Children.Count > 0) body.Children.Add(chips);

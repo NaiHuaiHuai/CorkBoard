@@ -11,7 +11,7 @@ if ($stage -eq $dist -or -not $stage.StartsWith($dist + '\')) { throw "bad stagi
 
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Force $stage | Out-Null
-Copy-Item $exe, (Join-Path $root 'Assets\FusionPixel-LICENSE.txt'), (Join-Path $root 'Assets\README.txt') $stage
+Copy-Item $exe, (Join-Path $root 'Assets\FusionPixel-LICENSE.txt'), (Join-Path $root 'Assets\README.txt'), (Join-Path $root 'Assets\README.en.txt') $stage
 
 $zip = Join-Path $dist "$name-win-x64.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
@@ -30,5 +30,5 @@ Remove-Item $check -Recurse -Force
 "files in zip: $($files -join ', ')"
 "exe identical: $same   version: $ver   readme: $readme"
 "zip: $zip  $([math]::Round((Get-Item $zip).Length / 1MB, 1)) MB"
-if (-not $same -or $files.Count -ne 3 -or $ver -ne $Version) { throw 'zip check failed' }
+if (-not $same -or $files.Count -ne 4 -or $ver -ne $Version) { throw 'zip check failed' }
 'PACKAGE OK'

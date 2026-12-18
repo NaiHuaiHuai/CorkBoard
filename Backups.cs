@@ -137,7 +137,7 @@ public static class Backups
 
             using (var zip = ZipFile.OpenRead(backup.Path))
             {
-                if (zip.GetEntry("board.json") is null) throw new InvalidDataException("备份里没有 board.json");
+                if (zip.GetEntry("board.json") is null) throw new InvalidDataException(L.T("备份里没有 board.json"));
                 foreach (var entry in zip.Entries)
                 {
                     // 只接受顶层的 .json 和 images/ 下的文件，防止路径跳出数据目录

@@ -49,7 +49,7 @@ public partial class QuickNoteWindow : Window
         RemoveImage.Click += (_, _) => { SetImage(null); Input.Focus(); };
 
         PinImage.Source = Pixel.Pin("bug");
-        string[] names = { "黄色", "粉色", "绿色", "蓝色" };
+        string[] names = { L.T("黄色"), L.T("粉色"), L.T("绿色"), L.T("蓝色") };
         for (int i = 0; i < Pixel.NoteColors.Length; i++)
         {
             int index = i;
@@ -84,7 +84,7 @@ public partial class QuickNoteWindow : Window
         _image = name;
         AttachmentImage.Source = name is null ? null : PhotoStore.Load(PhotoStore.PathOf(PhotoStore.DataDir, name), 440);
         Attachment.Visibility = name is null ? Visibility.Collapsed : Visibility.Visible;
-        Hint.Text = name is null ? "想到什么就写什么…（也可以粘贴图片）" : "给图片写一句说明（可以不写）";
+        Hint.Text = name is null ? L.T("想到什么就写什么…（也可以粘贴图片）") : L.T("给图片写一句说明（可以不写）");
     }
 
     private void SetColor(int index)
@@ -96,7 +96,7 @@ public partial class QuickNoteWindow : Window
     /// <summary>只有一块木板时不显示；有多块时写明贴到哪块。</summary>
     public void SetTarget(string? boardName)
     {
-        TargetText.Text = boardName is null ? "" : $"贴到「{boardName}」";
+        TargetText.Text = boardName is null ? "" : L.T($"贴到「{boardName}」");
         TargetText.Visibility = boardName is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -108,7 +108,7 @@ public partial class QuickNoteWindow : Window
             Left = Math.Round(area.Left + (area.Width - Width) / 2);
             Top = Math.Round(area.Top + (area.Height - Height) / 2);
         }
-        SaveButton.Content = $"贴上  {Shortcuts.Label(Shortcuts.QuickSave)}";
+        SaveButton.Content = L.T($"贴上  {Shortcuts.Label(Shortcuts.QuickSave)}");
         Show();
         Activate();
         Input.Focus();

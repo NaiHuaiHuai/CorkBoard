@@ -94,7 +94,7 @@ public partial class MainWindow
         return t;
     }
 
-    public void ShowConfirm(string title, string message, string yes, Action onYes, Action? onNo = null)
+    public void ShowConfirm(string title, string message, string yes, Action onYes, Action? onNo = null, string? no = null)
     {
         void No()
         {
@@ -105,7 +105,7 @@ public partial class MainWindow
         body.Children.Add(Heading(title));
         body.Children.Add(Ui.Text(message));
         body.Children.Add(ButtonRow(
-            Ui.Btn("算了", No, id: "ConfirmNo"),
+            Ui.Btn(no ?? L.T("算了"), No, id: "ConfirmNo"),
             Ui.Btn(yes, () => { CloseOverlay(); onYes(); }, Pixel.Brush(0xE08A74), "ConfirmYes")));
         ShowOverlay(body, 460, No);
     }
@@ -153,22 +153,22 @@ public partial class MainWindow
     {
         int clipCount = Data.Clips.Count(c => c.SendableNotes().Count > 0);
         var body = new StackPanel();
-        body.Children.Add(Heading("这次整理什么？"));
+        body.Children.Add(Heading(L.T("这次整理什么？")));
 
         var row = new Grid();
         row.ColumnDefinitions.Add(new ColumnDefinition());
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
         row.ColumnDefinitions.Add(new ColumnDefinition());
-        var loose = ChoiceButton(Pixel.Sprite(Pixel.AppIconRows), "整理散落便签", $"板上有 {Data.Inbox.Count} 张", "ChoiceLoose",
+        var loose = ChoiceButton(Pixel.Sprite(Pixel.AppIconRows), L.T("整理散落便签"), L.T($"板上有 {Data.Inbox.Count} 张"), "ChoiceLoose",
             () => BeginLoose(ShowOrganizeChoice));
-        var clip = ChoiceButton(Pixel.ClipSprite(0), "整理夹子", $"有 {clipCount} 个夹子", "ChoiceClip",
+        var clip = ChoiceButton(Pixel.ClipSprite(0), L.T("整理夹子"), L.T($"有 {clipCount} 个夹子"), "ChoiceClip",
             () => BeginClips(ShowOrganizeChoice));
         Grid.SetColumn(clip, 2);
         row.Children.Add(loose);
         row.Children.Add(clip);
         body.Children.Add(row);
 
-        body.Children.Add(ButtonRow(Ui.Btn("取消", CloseOverlay, id: "ChoiceCancel")));
+        body.Children.Add(ButtonRow(Ui.Btn(L.T("取消"), CloseOverlay, id: "ChoiceCancel")));
         ShowOverlay(body, 560, CloseOverlay);
     }
 
@@ -197,13 +197,13 @@ public partial class MainWindow
     private void ShowClipPicker(List<Clip> clips, Action? back)
     {
         var body = new DockPanel();
-        var heading = Heading("整理哪个夹子？");
+        var heading = Heading(L.T("整理哪个夹子？"));
         DockPanel.SetDock(heading, Dock.Top);
         body.Children.Add(heading);
 
         var buttons = new List<UIElement>();
-        if (back is not null) buttons.Add(Ui.Btn("返回", back, id: "PickerBack"));
-        buttons.Add(Ui.Btn("取消", CloseOverlay, id: "PickerCancel"));
+        if (back is not null) buttons.Add(Ui.Btn(L.T("返回"), back, id: "PickerBack"));
+        buttons.Add(Ui.Btn(L.T("取消"), CloseOverlay, id: "PickerCancel"));
         var buttonRow = ButtonRow(buttons.ToArray());
         DockPanel.SetDock(buttonRow, Dock.Bottom);
         body.Children.Add(buttonRow);
@@ -214,7 +214,7 @@ public partial class MainWindow
             var clip = clips[i];
             var pages = clip.SendableNotes();
             int fresh = pages.Count(n => n.OrganizedAt is null);
-            string state = fresh == pages.Count ? $"{fresh} 张" : fresh > 0 ? $"{fresh} 张新便签 / 共 {pages.Count} 张" : $"{pages.Count} 张都整理过";
+            string state = fresh == pages.Count ? L.T($"{fresh} 张") : fresh > 0 ? L.T($"{fresh} 张新便签 / 共 {pages.Count} 张") : L.T($"{pages.Count} 张都整理过");
 
             var line = new Grid { Width = 460 };
             line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -269,36 +269,36 @@ public partial class MainWindow
         var body = new StackPanel();
         if (_organizeClip is { } clip)
         {
-            body.Children.Add(Heading($"整理夹子「{clip.Title}」"));
+            body.Children.Add(Heading(L.T($"整理夹子「{clip.Title}」")));
             var pages = clip.SendableNotes();
             bool allDone = pages.All(n => n.OrganizedAt is not null);
             string scope = allDone
-                ? $"这 {source.Count} 张都整理过了，再整理一次会全部重新发送，并生成一张新清单。"
+                ? L.T($"这 {source.Count} 张都整理过了，再整理一次会全部重新发送，并生成一张新清单。")
                 : source.Count < pages.Count
-                    ? $"这次只发送没整理过的 {source.Count} 张（夹子里共 {pages.Count} 张）。"
-                    : $"这次会发送夹子里的 {source.Count} 张便签。";
-            if (pages.Count < clip.Notes.Count) scope += "图片本身不会发送，没写说明的图片页会跳过。";
-            body.Children.Add(Ui.Text($"{scope}结果是新的清单，不会并入之前的，确认后才会贴到板上。便签会继续留在夹子里。"));
+                    ? L.T($"这次只发送没整理过的 {source.Count} 张（夹子里共 {pages.Count} 张）。")
+                    : L.T($"这次会发送夹子里的 {source.Count} 张便签。");
+            if (pages.Count < clip.Notes.Count) scope += L.T("图片本身不会发送，没写说明的图片页会跳过。");
+            body.Children.Add(Ui.Text(L.T($"{scope}结果是新的清单，不会并入之前的，确认后才会贴到板上。便签会继续留在夹子里。")));
         }
         else
         {
-            body.Children.Add(Heading("整理散落便签"));
-            body.Children.Add(Ui.Text($"这次会把板上散落的 {source.Count} 张便签发出去，夹子里的不会发送。结果是新的清单，不会并入之前的，确认后才会贴到板上。"));
+            body.Children.Add(Heading(L.T("整理散落便签")));
+            body.Children.Add(Ui.Text(L.T($"这次会把板上散落的 {source.Count} 张便签发出去，夹子里的不会发送。结果是新的清单，不会并入之前的，确认后才会贴到板上。")));
         }
 
-        body.Children.Add(Label("这次的要求（可以不填）"));
+        body.Children.Add(Label(L.T("这次的要求（可以不填）")));
         var requestBox = Ui.Input(request, multiline: true);
         AutomationProperties.SetAutomationId(requestBox, "RequestInput");
         body.Children.Add(Ui.InputField(requestBox, 56));
 
-        body.Children.Add(Label("长期规则（每次都生效，比如：提到登录的都算「账号」项目）"));
+        body.Children.Add(Label(L.T("长期规则（每次都生效，比如：提到登录的都算「账号」项目）")));
         var rulesBox = Ui.Input(Settings.Rules, multiline: true);
         AutomationProperties.SetAutomationId(rulesBox, "RulesInput");
         body.Children.Add(Ui.InputField(rulesBox, 56));
 
         // 明确写出便签会发给谁，并且可以当场换
         var aiRow = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
-        var changeAi = Ui.Btn("换一个 AI", () =>
+        var changeAi = Ui.Btn(L.T("换一个 AI"), () =>
         {
             Settings.Rules = rulesBox.Text.Trim();
             Save();
@@ -307,16 +307,16 @@ public partial class MainWindow
         }, id: "RequestChangeAi");
         DockPanel.SetDock(changeAi, Dock.Right);
         aiRow.Children.Add(changeAi);
-        var aiNow = Ui.Text($"发送给：{AiService.Describe(Settings)}");
+        var aiNow = Ui.Text(L.T($"发送给：{AiService.Describe(Settings)}"));
         aiNow.VerticalAlignment = VerticalAlignment.Center;
         AutomationProperties.SetAutomationId(aiNow, "RequestAi");
         aiRow.Children.Add(aiNow);
         body.Children.Add(aiRow);
 
         var buttons = new List<UIElement>();
-        if (_organizeBack is { } back) buttons.Add(Ui.Btn("返回", back, id: "RequestBack"));
-        buttons.Add(Ui.Btn("取消", CloseOverlay, id: "RequestCancel"));
-        buttons.Add(Ui.Btn("开始整理", () =>
+        if (_organizeBack is { } back) buttons.Add(Ui.Btn(L.T("返回"), back, id: "RequestBack"));
+        buttons.Add(Ui.Btn(L.T("取消"), CloseOverlay, id: "RequestCancel"));
+        buttons.Add(Ui.Btn(L.T("开始整理"), () =>
         {
             Settings.Rules = rulesBox.Text.Trim();
             Save();
@@ -334,12 +334,12 @@ public partial class MainWindow
     {
         string name = AiName;
         using var cancel = new CancellationTokenSource();
-        var line = Ui.Text($"{name} 正在读你的便签");
+        var line = Ui.Text(L.T($"{name} 正在读你的便签"));
         AutomationProperties.SetAutomationId(line, "RunningText");
         var body = new StackPanel();
-        body.Children.Add(Heading("整理中"));
+        body.Children.Add(Heading(L.T("整理中")));
         body.Children.Add(line);
-        body.Children.Add(ButtonRow(Ui.Btn("取消", () => cancel.Cancel(), id: "RunCancel")));
+        body.Children.Add(ButtonRow(Ui.Btn(L.T("取消"), () => cancel.Cancel(), id: "RunCancel")));
         ShowOverlay(body, 460, null);
 
         int tick = 0;
@@ -348,7 +348,7 @@ public partial class MainWindow
         timer.Tick += (_, _) =>
         {
             tick = (tick + 1) % 4;
-            line.Text = $"{name} 正在读你的便签{new string('.', tick)}  {(int)(DateTime.Now - started).TotalSeconds} 秒";
+            line.Text = L.T($"{name} 正在读你的便签{new string('.', tick)}  {(int)(DateTime.Now - started).TotalSeconds} 秒");
         };
         timer.Start();
 
@@ -379,22 +379,22 @@ public partial class MainWindow
     {
         bool needLogin = error.NotLoggedIn;
         var body = new StackPanel();
-        body.Children.Add(Heading(needLogin ? $"需要先登录 {AiName}" : "整理没有成功"));
+        body.Children.Add(Heading(needLogin ? L.T($"需要先登录 {AiName}") : L.T("整理没有成功")));
         var message = Ui.Text(needLogin
-            ? $"{AiName} 的命令行工具还没登录。点下面的按钮，在弹出的窗口里登录一次就好，以后不用再登。也可以换用其他 AI。"
+            ? L.T($"{AiName} 的命令行工具还没登录。点下面的按钮，在弹出的窗口里登录一次就好，以后不用再登。也可以换用其他 AI。")
             : error.Message);
         AutomationProperties.SetAutomationId(message, "ErrorMessage");
         body.Children.Add(message);
-        var safe = Ui.Text("你的便签都还在，没有任何改动。", Pixel.Muted);
+        var safe = Ui.Text(L.T("你的便签都还在，没有任何改动。"), Pixel.Muted);
         safe.Margin = new Thickness(0, 6, 0, 0);
         body.Children.Add(safe);
 
-        var buttons = new List<UIElement> { Ui.Btn("关闭", CloseOverlay, id: "ErrorClose") };
+        var buttons = new List<UIElement> { Ui.Btn(L.T("关闭"), CloseOverlay, id: "ErrorClose") };
         if (needLogin && AiService.LoginExe(Settings) is { } exe)
-            buttons.Add(Ui.Btn("去登录", () => AiService.OpenLogin(Settings, exe), Accent, "ErrorLogin"));
+            buttons.Add(Ui.Btn(L.T("去登录"), () => AiService.OpenLogin(Settings, exe), Accent, "ErrorLogin"));
         if (needLogin || error.NeedsSetup)
-            buttons.Add(Ui.Btn("AI 设置", () => ShowAiSettings(() => ShowOrganizeRequest(_lastRequest)), Accent, "ErrorSetup"));
-        buttons.Add(Ui.Btn("再试一次", () => ShowOrganizeRequest(_lastRequest), id: "ErrorRetry"));
+            buttons.Add(Ui.Btn(L.T("AI 设置"), () => ShowAiSettings(() => ShowOrganizeRequest(_lastRequest)), Accent, "ErrorSetup"));
+        buttons.Add(Ui.Btn(L.T("再试一次"), () => ShowOrganizeRequest(_lastRequest), id: "ErrorRetry"));
         body.Children.Add(ButtonRow(buttons.ToArray()));
         ShowOverlay(body, 520, CloseOverlay);
     }
@@ -407,7 +407,7 @@ public partial class MainWindow
 
         var top = new StackPanel();
         DockPanel.SetDock(top, Dock.Top);
-        top.Children.Add(Heading("看看这样行不行"));
+        top.Children.Add(Heading(L.T("看看这样行不行")));
         if (proposal.Summary.Length > 0)
         {
             var summary = Ui.Text(proposal.Summary);
@@ -421,7 +421,7 @@ public partial class MainWindow
         void UpdateConfirm()
         {
             int n = proposal.Items.Count(i => i.Accepted);
-            confirm.Content = $"确认贴上 ({n} 条)";
+            confirm.Content = L.T($"确认贴上 ({n} 条)");
             confirm.IsEnabled = n > 0 || proposal.Skipped.Count > 0;
         }
         confirm.Click += (_, _) =>
@@ -431,14 +431,14 @@ public partial class MainWindow
             CloseOverlay();
             Rebuild();
             Toast(_organizeClip is null
-                ? $"贴上了 {record.AddedItemIds.Count} 条，{record.ArchivedNoteIds.Count} 张便签已归档"
-                : $"贴上了 {record.AddedItemIds.Count} 条，便签还留在夹子里");
+                ? L.T($"贴上了 {record.AddedItemIds.Count} 条，{record.ArchivedNoteIds.Count} 张便签已归档")
+                : L.T($"贴上了 {record.AddedItemIds.Count} 条，便签还留在夹子里"));
         };
         UpdateConfirm();
 
         var buttons = ButtonRow(
-            Ui.Btn("放弃", CloseOverlay, id: "PreviewDiscard"),
-            Ui.Btn("改要求重来", () => ShowOrganizeRequest(_lastRequest), id: "PreviewRetry"),
+            Ui.Btn(L.T("放弃"), CloseOverlay, id: "PreviewDiscard"),
+            Ui.Btn(L.T("改要求重来"), () => ShowOrganizeRequest(_lastRequest), id: "PreviewRetry"),
             confirm);
         DockPanel.SetDock(buttons, Dock.Bottom);
         body.Children.Add(buttons);
@@ -472,11 +472,12 @@ public partial class MainWindow
         if (sheetsWithItems.Count > 1)
         {
             var choice = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
-            var label = Ui.Text("贴法：", Pixel.Muted, wrap: false);
+            var label = Ui.Text(L.T("贴法："), Pixel.Muted, wrap: false);
             label.VerticalAlignment = VerticalAlignment.Center;
+            label.Margin = new Thickness(0, 0, L.Pick(0, 8), 0); // 中文冒号自带空白，英文要补一点
             choice.Children.Add(label);
-            var split = Ui.Btn($"分成 {sheetsWithItems.Count} 张清单", () => { }, id: "PreviewSplit");
-            var merge = Ui.Btn($"合成一张（{sheetsWithItems.Count} 个大标题）", () => { }, id: "PreviewMerge");
+            var split = Ui.Btn(L.T($"分成 {sheetsWithItems.Count} 张清单"), () => { }, id: "PreviewSplit");
+            var merge = Ui.Btn(L.T($"合成一张（{sheetsWithItems.Count} 个大标题）"), () => { }, id: "PreviewMerge");
             merge.Margin = new Thickness(8, 0, 0, 0);
             void Mark()
             {
@@ -497,16 +498,16 @@ public partial class MainWindow
         if (proposal.Skipped.Count > 0)
         {
             list.Children.Add(Label(_organizeClip is null
-                ? $"{AiName} 认为这些没有可整理的内容，不新增，便签会归档："
-                : $"{AiName} 认为这些没有可整理的内容，不新增，便签会标记为已整理："));
+                ? L.T($"{AiName} 认为这些没有可整理的内容，不新增，便签会归档：")
+                : L.T($"{AiName} 认为这些没有可整理的内容，不新增，便签会标记为已整理：")));
             foreach (var skip in proposal.Skipped)
                 list.Children.Add(Ui.Text($"· {NoteExcerpt(skip.NoteId)}  ({skip.Reason})", Pixel.Muted));
         }
         if (proposal.UnhandledNoteIds.Count > 0)
         {
             var warn = Label(_organizeClip is null
-                ? $"{AiName} 没有处理这些便签，它们继续留在板上："
-                : $"{AiName} 没有处理这些便签，下次整理这个夹子时还会发送：");
+                ? L.T($"{AiName} 没有处理这些便签，它们继续留在板上：")
+                : L.T($"{AiName} 没有处理这些便签，下次整理这个夹子时还会发送："));
             warn.Foreground = Pixel.Red;
             list.Children.Add(warn);
             foreach (string id in proposal.UnhandledNoteIds)
@@ -533,7 +534,7 @@ public partial class MainWindow
         icon.VerticalAlignment = VerticalAlignment.Center;
         head.Children.Add(icon);
         head.Children.Add(Ui.Text(sheet.Title, size: 24, wrap: false));
-        var tag = Ui.Chip("新清单", Pixel.KindBrush(sheet.Kind));
+        var tag = Ui.Chip(L.T("新清单"), Pixel.KindBrush(sheet.Kind));
         tag.Margin = new Thickness(8, 0, 0, 0);
         head.Children.Add(tag);
         return head;
@@ -568,7 +569,7 @@ public partial class MainWindow
             Content = image,
             Margin = new Thickness(0, 1, 0, 0),
         };
-        AutomationProperties.SetName(check, $"采用：{item.Text}");
+        AutomationProperties.SetName(check, L.T($"采用：{item.Text}"));
         row.Children.Add(check);
 
         var text = new StackPanel();
@@ -578,17 +579,17 @@ public partial class MainWindow
         var title = Ui.Text(item.Text);
         text.Children.Add(title);
         var chips = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
-        if (item.Priority == "high") chips.Children.Add(Ui.Chip("高优先级", Pixel.Red));
-        if (item.Priority == "low") chips.Children.Add(Ui.Chip("不急", Pixel.Muted));
+        if (item.Priority == "high") chips.Children.Add(Ui.Chip(L.T("高优先级"), Pixel.Red));
+        if (item.Priority == "low") chips.Children.Add(Ui.Chip(L.T("不急"), Pixel.Muted));
         if (item.Project.Length > 0) chips.Children.Add(Ui.Chip(item.Project, Pixel.Brush(0xDCCBA8), Pixel.Ink));
         if (chips.Children.Count > 0) text.Children.Add(chips);
         if (item.Detail.Length > 0) text.Children.Add(Ui.Text(item.Detail, Pixel.Muted));
         if (item.Code.Length > 0) text.Children.Add(Ui.CodeBlock(item.Code));
 
-        string sources = string.Join("；", item.SourceNoteIds.Select(id => Shorten(NoteExcerpt(id), 24)));
+        string sources = string.Join(L.T("；"), item.SourceNoteIds.Select(id => Shorten(NoteExcerpt(id), 24)));
         if (sources.Length > 0)
         {
-            var from = Ui.Text($"来自：{sources}", Pixel.Muted);
+            var from = Ui.Text(L.T($"来自：{sources}"), Pixel.Muted);
             from.Margin = new Thickness(0, 2, 0, 0);
             text.Children.Add(from);
         }
@@ -611,14 +612,32 @@ public partial class MainWindow
 
     // ---------- 设置 ----------
 
+    /// <summary>换语言要重开软件；提示用要换成的那种语言写，选的人一定看得懂。</summary>
+    private void ConfirmLanguage(string lang, string name)
+    {
+        bool en = lang == L.English;
+        ShowConfirm(
+            en ? "Switch to English?" : "切换到简体中文？",
+            en ? "CorkBoard will restart in English. Your boards and notes stay exactly as they are."
+               : "软木板会重新打开，界面换成中文。木板和便签都不受影响。",
+            en ? "Restart in English" : "切换并重新打开",
+            () =>
+            {
+                _store.SetLanguage(lang);
+                ((App)Application.Current).Restart();
+            },
+            ShowSettings,
+            en ? "Never Mind" : "算了");
+    }
+
     private void ShowSettings()
     {
         var body = new StackPanel();
-        body.Children.Add(Heading("设置"));
+        body.Children.Add(Heading(L.T("设置")));
 
-        body.Children.Add(Label("整理便签用的 AI"));
+        body.Children.Add(Label(L.T("整理便签用的 AI")));
         var aiRow = new DockPanel();
-        var changeAi = Ui.Btn("更换", () => ShowAiSettings(ShowSettings), Accent, "SettingsAi");
+        var changeAi = Ui.Btn(L.T("更换"), () => ShowAiSettings(ShowSettings), Accent, "SettingsAi");
         DockPanel.SetDock(changeAi, Dock.Right);
         aiRow.Children.Add(changeAi);
         var aiNow = Ui.Text(AiService.Describe(Settings));
@@ -626,46 +645,59 @@ public partial class MainWindow
         aiRow.Children.Add(aiNow);
         body.Children.Add(aiRow);
 
-        body.Children.Add(Label("快捷键"));
+        body.Children.Add(Label(L.T("快捷键")));
         var keyRow = new DockPanel();
-        var editKeys = Ui.Btn("修改", () => ShowShortcutSettings(ShowSettings), id: "SettingsShortcuts");
+        var editKeys = Ui.Btn(L.T("修改"), () => ShowShortcutSettings(ShowSettings), id: "SettingsShortcuts");
         DockPanel.SetDock(editKeys, Dock.Right);
         keyRow.Children.Add(editKeys);
         var app = (App)Application.Current;
         var busy = Shortcuts.All.Where(d => !app.IsActive(d.Id)).ToList();
         var keyNow = Ui.Text(busy.Count > 0
-            ? $"{string.Join("、", busy.Select(d => d.Name))} 的快捷键被其他软件占用了"
-            : $"记便签 {Shortcuts.Label(Shortcuts.QuickNote)}，截图 {Shortcuts.Label(Shortcuts.Capture)}，搜索 {Shortcuts.Label(Shortcuts.Search)}…",
+            ? L.T($"{L.Join(busy.Select(d => d.Name))} 的快捷键被其他软件占用了")
+            : L.T($"记便签 {Shortcuts.Label(Shortcuts.QuickNote)}，截图 {Shortcuts.Label(Shortcuts.Capture)}，搜索 {Shortcuts.Label(Shortcuts.Search)}…"),
             busy.Count > 0 ? Pixel.Red : Pixel.Ink);
         keyNow.VerticalAlignment = VerticalAlignment.Center;
         keyRow.Children.Add(keyNow);
         body.Children.Add(keyRow);
 
-        body.Children.Add(Label("备份"));
+        body.Children.Add(Label(L.T("备份")));
         var backupRow = new DockPanel();
-        var manage = Ui.Btn("备份和恢复", () => ShowBackups(ShowSettings), id: "SettingsBackups");
+        var manage = Ui.Btn(L.T("备份和恢复"), () => ShowBackups(ShowSettings), id: "SettingsBackups");
         DockPanel.SetDock(manage, Dock.Right);
         backupRow.Children.Add(manage);
         var latest = Backups.List(_store.Dir).FirstOrDefault();
-        var backupNow = Ui.Text(latest is null ? "还没有备份。每天第一次打开时会自动备份一次。" : $"最近一次：{latest.At:MM-dd HH:mm}，每天自动备份，保留最近 {Backups.Keep} 份");
+        var backupNow = Ui.Text(latest is null ? L.T("还没有备份。每天第一次打开时会自动备份一次。") : L.T($"最近一次：{latest.At:MM-dd HH:mm}，每天自动备份，保留最近 {Backups.Keep} 份"));
         backupNow.VerticalAlignment = VerticalAlignment.Center;
         backupRow.Children.Add(backupNow);
         body.Children.Add(backupRow);
 
-        body.Children.Add(Label("新手教程"));
+        body.Children.Add(Label(L.T("新手教程")));
         var tourRow = new DockPanel();
-        var tour = Ui.Btn("再看一遍", () => { CloseOverlay(); ShowTutorial(); }, id: "SettingsTutorial");
+        var tour = Ui.Btn(L.T("再看一遍"), () => { CloseOverlay(); ShowTutorial(); }, id: "SettingsTutorial");
         DockPanel.SetDock(tour, Dock.Right);
         tourRow.Children.Add(tour);
-        var tourNow = Ui.Text(Settings.TutorialOff == true ? "已设为不再自动显示。" : "每次打开软件都会显示，在教程最后勾「不再显示」就不会了。");
+        var tourNow = Ui.Text(Settings.TutorialOff == true ? L.T("已设为不再自动显示。") : L.T("每次打开软件都会显示，在教程最后勾「不再显示」就不会了。"));
         tourNow.VerticalAlignment = VerticalAlignment.Center;
         tourRow.Children.Add(tourNow);
         body.Children.Add(tourRow);
 
-        body.Children.Add(Label("数据位置"));
+        // 语言：标题两种语言都写，看不懂当前语言的人也找得到
+        body.Children.Add(Label("语言 · Language"));
+        var langRow = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (var (id, name) in new[] { (L.Chinese, "简体中文"), (L.English, "English") })
+        {
+            bool current = id == L.Lang;
+            var b = Ui.Btn((current ? "✓ " : "") + name, () => ConfirmLanguage(id, name), current ? Accent : null, "SettingsLanguage_" + id);
+            b.IsHitTestVisible = !current;
+            b.Margin = new Thickness(0, 0, 8, 0);
+            langRow.Children.Add(b);
+        }
+        body.Children.Add(langRow);
+
+        body.Children.Add(Label(L.T("数据位置")));
         body.Children.Add(Ui.Text(Path.Combine(_store.Dir, "board.json")));
 
-        body.Children.Add(ButtonRow(Ui.Btn("关闭", CloseOverlay, id: "SettingsClose")));
+        body.Children.Add(ButtonRow(Ui.Btn(L.T("关闭"), CloseOverlay, id: "SettingsClose")));
         ShowOverlay(body, 620, CloseOverlay);
     }
 }

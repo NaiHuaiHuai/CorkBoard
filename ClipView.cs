@@ -26,7 +26,7 @@ public sealed class ClipView : Grid
         Height = 204;
         Background = Brushes.Transparent;
         Cursor = Cursors.Hand;
-        AutomationProperties.SetName(this, $"夹子：{clip.Title}");
+        AutomationProperties.SetName(this, L.T($"夹子：{clip.Title}"));
 
         // 后面露出的纸边，张数越多越厚
         int layers = Math.Min(2, Math.Max(0, clip.Notes.Count - 1));
@@ -56,7 +56,7 @@ public sealed class ClipView : Grid
         DockPanel.SetDock(title, Dock.Top);
         body.Children.Add(title);
 
-        var count = Ui.Text(clip.Notes.Count == 0 ? "把便签拖到这里" : $"共 {clip.Notes.Count} 张", Pixel.Muted, wrap: false);
+        var count = Ui.Text(clip.Notes.Count == 0 ? L.T("把便签拖到这里") : L.T($"共 {clip.Notes.Count} 张"), Pixel.Muted, wrap: false);
         DockPanel.SetDock(count, Dock.Bottom);
         body.Children.Add(count);
 

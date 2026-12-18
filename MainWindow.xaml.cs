@@ -73,6 +73,9 @@ public partial class MainWindow : Window
             if (e.ViewportWidthChange != 0 || e.ViewportHeightChange != 0) UpdateCanvasSize();
         };
         Loaded += (_, _) => Rebuild();
+#if DEBUG
+        HookTestOpen();
+#endif
         PreviewKeyDown += (_, e) =>
         {
             // 录制快捷键时，所有按键都交给录制按钮
@@ -214,13 +217,13 @@ public partial class MainWindow : Window
     private void UpdateChrome()
     {
         int count = Data.Inbox.Count;
-        OrganizeButton.Content = count > 0 ? $"交给 {AiName} ({count})" : $"交给 {AiName}";
+        OrganizeButton.Content = count > 0 ? L.T($"交给 {AiName} ({count})") : L.T($"交给 {AiName}");
         OrganizeButton.IsEnabled = count > 0 || Data.Clips.Any(c => c.SendableNotes().Count > 0);
         UndoButton.IsEnabled = Data.History.Count > 0;
         EmptyHint.Visibility = count == 0 && Data.Sheets.Count == 0 && Data.Clips.Count == 0 && (Data.Photos?.Count ?? 0) == 0 ? Visibility.Visible : Visibility.Collapsed;
-        EmptyHintLine.Text = $"按 {((App)Application.Current).HotkeyLabel} 随时贴一张便签，写完按 {Shortcuts.Label(Shortcuts.QuickSave)}";
+        EmptyHintLine.Text = L.T($"按 {Hotkeys.Inline(((App)Application.Current).HotkeyLabel)} 随时贴一张便签，写完按 {Hotkeys.Inline(Shortcuts.Label(Shortcuts.QuickSave))}");
         BoardName.Text = _store.Current.Name;
-        Title = _store.Index.Boards.Count > 1 ? $"软木板 · {_store.Current.Name}" : "软木板";
+        Title = _store.Index.Boards.Count > 1 ? L.T($"软木板 · {_store.Current.Name}") : L.T("软木板");
     }
 
     private void UpdateCanvasSize()
@@ -337,7 +340,7 @@ public partial class MainWindow : Window
     {
         PlaceNew(all: true);
         UpdateCanvasSize();
-        Toast("摆整齐了");
+        Toast(L.T("摆整齐了"));
     }
 
     // ---------- 删除与撤销 ----------
@@ -346,7 +349,7 @@ public partial class MainWindow : Window
     {
         int index = Data.Inbox.IndexOf(note);
         if (index < 0) return;
-        DropOff(view, () => Data.Inbox.Remove(note), () => Data.Inbox.Insert(Math.Min(index, Data.Inbox.Count), note), "便签掉下去了");
+        DropOff(view, () => Data.Inbox.Remove(note), () => Data.Inbox.Insert(Math.Min(index, Data.Inbox.Count), note), L.T("便签掉下去了"));
     }
 
     public void DeleteSheet(Sheet sheet, FrameworkElement view)
@@ -366,7 +369,7 @@ public partial class MainWindow : Window
                 Data.Sheets.Insert(Math.Min(index, Data.Sheets.Count), sheet);
                 foreach (var t in tapes) AddTape(t);
             },
-            $"清单「{Shorten(sheet.Title, 12)}」掉下去了");
+            L.T($"清单「{Shorten(sheet.Title, 12)}」掉下去了"));
     }
 
     /// <summary>删除不再二次确认，所以提示条上留几秒“撤销”，防止手滑。</summary>
@@ -385,7 +388,7 @@ public partial class MainWindow : Window
             restore();
             Save();
             Rebuild();
-            Toast("恢复了");
+            Toast(L.T("恢复了"));
         });
     }
 
@@ -394,17 +397,17 @@ public partial class MainWindow : Window
         var last = Data.History.LastOrDefault();
         if (last is null) return;
         ShowConfirm(
-            "撤销最近一次整理？",
-            $"{last.At:MM-dd HH:mm}  {last.Summary}\n会移除那次新增的 {last.AddedItemIds.Count} 条（含勾选状态），" +
+            L.T("撤销最近一次整理？"),
+            L.T($"{last.At:MM-dd HH:mm}  {last.Summary}\n会移除那次新增的 {last.AddedItemIds.Count} 条（含勾选状态），") +
             (last.OrganizedNoteIds.Count > 0
-                ? $"夹子里的 {last.OrganizedNoteIds.Count} 张便签恢复为未整理。"
-                : $"{last.ArchivedNoteIds.Count} 张便签回到板上。") + "其他内容不受影响。",
-            "撤销", () =>
+                ? L.T($"夹子里的 {last.OrganizedNoteIds.Count} 张便签恢复为未整理。")
+                : L.T($"{last.ArchivedNoteIds.Count} 张便签回到板上。")) + L.T("其他内容不受影响。"),
+            L.T("撤销"), () =>
             {
                 Organizer.UndoLast(Data);
                 Save();
                 Rebuild();
-                Toast("已撤销这次整理");
+                Toast(L.T("已撤销这次整理"));
             });
     }
 

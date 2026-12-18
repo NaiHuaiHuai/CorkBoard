@@ -26,17 +26,17 @@ public static class Shortcuts
 
     public static readonly ShortcutDef[] All =
     {
-        new(QuickNote, "记便签", true, Hotkeys.DefaultMods, Hotkeys.DefaultKey, "在任何软件里都能按"),
-        new(Capture, "截图贴到板上", true, ModifierKeys.Control | ModifierKeys.Alt, Key.P, "在任何软件里都能按"),
-        new(QuickSave, "便签里贴上", false, ModifierKeys.Control, Key.Enter, "在速记便签里按"),
-        new(Search, "搜索", false, ModifierKeys.Control, Key.F),
-        new(PasteImage, "粘贴图片", false, ModifierKeys.Control, Key.V, "正在打字时照常粘贴文字"),
-        new(NewNote, "新便签", false, ModifierKeys.Control, Key.N),
-        new(Drawer, "打开抽屉", false, ModifierKeys.Control, Key.D),
-        new(Tape, "贴胶带", false, ModifierKeys.Control, Key.T),
-        new(Undo, "撤销刚才的删除", false, ModifierKeys.Control, Key.Z, "提示条上有「撤销」时可用"),
-        new(NextBoard, "下一块木板", false, ModifierKeys.Control, Key.Tab),
-        new(PrevBoard, "上一块木板", false, ModifierKeys.Control | ModifierKeys.Shift, Key.Tab),
+        new(QuickNote, L.T("记便签"), true, Hotkeys.DefaultMods, Hotkeys.DefaultKey, L.T("在任何软件里都能按")),
+        new(Capture, L.T("截图贴到板上"), true, ModifierKeys.Control | ModifierKeys.Alt, Key.P, L.T("在任何软件里都能按")),
+        new(QuickSave, L.T("便签里贴上"), false, ModifierKeys.Control, Key.Enter, L.T("在速记便签里按")),
+        new(Search, L.T("搜索"), false, ModifierKeys.Control, Key.F),
+        new(PasteImage, L.T("粘贴图片"), false, ModifierKeys.Control, Key.V, L.T("正在打字时照常粘贴文字")),
+        new(NewNote, L.T("新便签"), false, ModifierKeys.Control, Key.N),
+        new(Drawer, L.T("打开抽屉"), false, ModifierKeys.Control, Key.D),
+        new(Tape, L.T("贴胶带"), false, ModifierKeys.Control, Key.T),
+        new(Undo, L.T("撤销刚才的删除"), false, ModifierKeys.Control, Key.Z, L.T("提示条上有「撤销」时可用")),
+        new(NextBoard, L.T("下一块木板"), false, ModifierKeys.Control, Key.Tab),
+        new(PrevBoard, L.T("上一块木板"), false, ModifierKeys.Control | ModifierKeys.Shift, Key.Tab),
     };
 
     /// <summary>设置的来源（原来那块板的数据），启动时设好。</summary>

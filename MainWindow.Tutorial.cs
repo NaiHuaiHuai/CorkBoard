@@ -37,32 +37,32 @@ public partial class MainWindow
     private DispatcherTimer? _spotTimer;
     private readonly DispatcherTimer _ringBlink = new() { Interval = TimeSpan.FromMilliseconds(420) };
 
-    private static string KeyOf(string id) => Shortcuts.Label(id);
+    private static string KeyOf(string id) => Hotkeys.Inline(Shortcuts.Label(id));
 
     private void InitTutorial()
     {
         _tutorialSteps = new List<TutorialStep>
         {
-            new(() => null, "欢迎来到软木板", () =>
-                "随手记下灵感和 bug，再交给 AI 整理成能勾选的清单。花半分钟认识一下这块板子吧。"),
-            new(() => NewNoteButton, "随手记一张", () =>
-                $"点这里，或者在任何软件里按 {KeyOf(Shortcuts.QuickNote)}，写完按 {KeyOf(Shortcuts.QuickSave)} 就贴到板上了。"),
-            new(() => NewClipButton, "用夹子归类", () =>
-                "把同一主题的便签拖到夹子上夹住，点夹子可以一页一页翻看。"),
-            new(() => OrganizeButton, "交给 AI 整理", () =>
-                "把便签整理成能勾选的清单。先给你预览，确认后才贴到板上，随时能撤销。"),
-            new(() => BoardButton, "多块木板", () =>
-                $"点木板名可以新建、切换木板，把不同的事分开放。按 {KeyOf(Shortcuts.NextBoard)} 快速切换。"),
-            new(() => BoardHost, "贴图片和截图", () =>
-                $"按 {KeyOf(Shortcuts.PasteImage)} 粘贴截图，或者把图片拖进来；在任何软件里按 {KeyOf(Shortcuts.Capture)} 框选屏幕直接钉上。右键任何东西都能删除，6 秒内可以撤销。"),
-            new(() => _drawerHandle, "抽屉", () =>
-                $"做完的清单拖到这里收起来，板面更清爽。点拉手或按 {KeyOf(Shortcuts.Drawer)} 拉开看。"),
-            new(() => Dispenser, "胶带", () =>
-                "点一下胶带座，再依次点两张清单，就把它们粘成一组，拖一张会一起走。"),
-            new(() => SettingsButton, "搜索和设置", () =>
-                $"按 {KeyOf(Shortcuts.Search)} 搜所有木板。AI、快捷键、备份都在设置里，所有快捷键都能改。"),
-            new(() => null, "准备好了", () =>
-                "开始记第一张便签吧。这个教程以后也能在「设置」里再看一遍。"),
+            new(() => null, L.T("欢迎来到软木板"), () =>
+                L.T("随手记下灵感和 bug，再交给 AI 整理成能勾选的清单。花半分钟认识一下这块板子吧。")),
+            new(() => NewNoteButton, L.T("随手记一张"), () =>
+                L.T($"点这里，或者在任何软件里按 {KeyOf(Shortcuts.QuickNote)}，写完按 {KeyOf(Shortcuts.QuickSave)} 就贴到板上了。")),
+            new(() => NewClipButton, L.T("用夹子归类"), () =>
+                L.T("把同一主题的便签拖到夹子上夹住，点夹子可以一页一页翻看。")),
+            new(() => OrganizeButton, L.T("交给 AI 整理"), () =>
+                L.T("把便签整理成能勾选的清单。先给你预览，确认后才贴到板上，随时能撤销。")),
+            new(() => BoardButton, L.T("多块木板"), () =>
+                L.T($"点木板名可以新建、切换木板，把不同的事分开放。按 {KeyOf(Shortcuts.NextBoard)} 快速切换。")),
+            new(() => BoardHost, L.T("贴图片和截图"), () =>
+                L.T($"按 {KeyOf(Shortcuts.PasteImage)} 粘贴截图，或者把图片拖进来；在任何软件里按 {KeyOf(Shortcuts.Capture)} 框选屏幕直接钉上。右键任何东西都能删除，6 秒内可以撤销。")),
+            new(() => _drawerHandle, L.T("抽屉"), () =>
+                L.T($"做完的清单拖到这里收起来，板面更清爽。点拉手或按 {KeyOf(Shortcuts.Drawer)} 拉开看。")),
+            new(() => Dispenser, L.T("胶带"), () =>
+                L.T("点一下胶带座，再依次点两张清单，就把它们粘成一组，拖一张会一起走。")),
+            new(() => SettingsButton, L.T("搜索和设置"), () =>
+                L.T($"按 {KeyOf(Shortcuts.Search)} 搜所有木板。AI、快捷键、备份都在设置里，所有快捷键都能改。")),
+            new(() => null, L.T("准备好了"), () =>
+                L.T("开始记第一张便签吧。这个教程以后也能在「设置」里再看一遍。")),
         };
 
         _ringBlink.Tick += (_, _) =>
@@ -134,7 +134,7 @@ public partial class MainWindow
         if (_tutorialArrow is not null) _tutorialArrow.Visibility = Visibility.Collapsed;
         _tutorialRing.Visibility = Visibility.Collapsed;
         Keyboard.Focus(this);
-        if (finished) Toast(off ? "教程不会再自动出现了，设置里可以再看" : "下次打开还会显示教程，可以在最后勾「不再显示」");
+        if (finished) Toast(off ? L.T("教程不会再自动出现了，设置里可以再看") : L.T("下次打开还会显示教程，可以在最后勾「不再显示」"));
     }
 
     /// <summary>教程打开时，所有按键都在这里处理（不触发软件的其他快捷键）。</summary>
@@ -270,13 +270,13 @@ public partial class MainWindow
             var box = Ui.Sprite(_tutorialDontShow ? Pixel.CheckDone : Pixel.CheckEmpty);
             box.VerticalAlignment = VerticalAlignment.Center;
             row.Children.Add(box);
-            var label = Ui.Text("不再显示", Pixel.Ink, wrap: false);
+            var label = Ui.Text(L.T("不再显示"), Pixel.Ink, wrap: false);
             label.Margin = new Thickness(8, 0, 0, 0);
             label.VerticalAlignment = VerticalAlignment.Center;
             row.Children.Add(label);
             check.Content = row;
             AutomationProperties.SetAutomationId(check, "TutorialDontShow");
-            AutomationProperties.SetName(check, "不再显示");
+            AutomationProperties.SetName(check, L.T("不再显示"));
             AutomationProperties.SetItemStatus(check, _tutorialDontShow ? "checked" : "unchecked");
             check.Click += (_, _) =>
             {
@@ -307,13 +307,13 @@ public partial class MainWindow
         DockPanel.SetDock(dots, Dock.Left);
         footer.Children.Add(dots);
 
-        var next = Ui.Btn(last ? "开始使用" : first ? "开始" : "下一步", Next, Pixel.Brush(0xE8A84A), "TutorialNext");
+        var next = Ui.Btn(last ? L.T("开始使用") : first ? L.T("开始") : L.T("下一步"), Next, Pixel.Brush(0xE8A84A), "TutorialNext");
         next.Margin = new Thickness(8, 0, 0, 0);
         DockPanel.SetDock(next, Dock.Right);
         footer.Children.Add(next);
         if (index > 0)
         {
-            var prev = Ui.Btn("上一步", Prev, id: "TutorialPrev");
+            var prev = Ui.Btn(L.T("上一步"), Prev, id: "TutorialPrev");
             prev.Margin = new Thickness(8, 0, 0, 0);
             DockPanel.SetDock(prev, Dock.Right);
             footer.Children.Add(prev);
@@ -323,7 +323,7 @@ public partial class MainWindow
         if (!last)
         {
             // 跳过：放在便签右上角，不和底部按钮抢地方
-            var skip = Ui.Bare("跳过 ›", "跳过教程", () => ShowStep(_tutorialSteps.Count - 1, animate: true));
+            var skip = Ui.Bare(L.T("跳过 ›"), L.T("跳过教程"), () => ShowStep(_tutorialSteps.Count - 1, animate: true));
             AutomationProperties.SetAutomationId(skip, "TutorialSkip");
             skip.HorizontalAlignment = HorizontalAlignment.Right;
             skip.VerticalAlignment = VerticalAlignment.Top;
@@ -458,7 +458,7 @@ public partial class MainWindow
         logo.Margin = new Thickness(0, 0, 10, 0);
         logo.VerticalAlignment = VerticalAlignment.Center;
         head.Children.Add(logo);
-        var name = Ui.Text("软木板", size: 24, wrap: false);
+        var name = Ui.Text(L.T("软木板"), size: 24, wrap: false);
         name.VerticalAlignment = VerticalAlignment.Center;
         head.Children.Add(name);
         body.Children.Add(head);
@@ -473,11 +473,11 @@ public partial class MainWindow
             row.Children.Add(text);
             return row;
         }
-        body.Children.Add(Line("制作者邮箱：", CreditEmail, "CreditEmail"));
-        body.Children.Add(Line("GitHub：", CreditGithub, "CreditGithub"));
+        body.Children.Add(Line(L.T("制作者邮箱："), CreditEmail, "CreditEmail"));
+        body.Children.Add(Line(L.T("GitHub："), CreditGithub, "CreditGithub"));
         card.Children.Add(body);
 
-        var close = Ui.Bare("×", "关闭", () => HideCredits());
+        var close = Ui.Bare("×", L.T("关闭"), () => HideCredits());
         close.HorizontalAlignment = HorizontalAlignment.Right;
         close.VerticalAlignment = VerticalAlignment.Top;
         close.Margin = new Thickness(0, 12, 16, 0);

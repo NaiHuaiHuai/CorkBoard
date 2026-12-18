@@ -31,8 +31,8 @@ public static class PhotoStore
         try
         {
             var info = new FileInfo(path);
-            if (!LooksLikeImage(path)) { problem = "不是支持的图片格式"; return null; }
-            if (info.Length > MaxBytes) { problem = "超过 20MB"; return null; }
+            if (!LooksLikeImage(path)) { problem = L.T("不是支持的图片格式"); return null; }
+            if (info.Length > MaxBytes) { problem = L.T("超过 20MB"); return null; }
             // 先试着解码，确认真的是张图
             using (var stream = File.OpenRead(path))
                 _ = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0].PixelWidth;
@@ -44,7 +44,7 @@ public static class PhotoStore
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or FileFormatException or ArgumentException or System.Runtime.InteropServices.COMException)
         {
-            problem = "读不了这张图片";
+            problem = L.T("读不了这张图片");
             return null;
         }
     }
@@ -203,7 +203,7 @@ public sealed class PhotoView : Grid
         }
         if (_image.Source is null)
         {
-            _picture.Child = Ui.Text("图片文件丢失了", Pixel.Muted);
+            _picture.Child = Ui.Text(L.T("图片文件丢失了"), Pixel.Muted);
             ((TextBlock)_picture.Child).Margin = new Thickness(10);
         }
 
@@ -220,7 +220,7 @@ public sealed class PhotoView : Grid
         Children.Add(pin);
 
         Children.Add(BuildGrip());
-        AutomationProperties.SetName(this, "图片");
+        AutomationProperties.SetName(this, L.T("图片"));
         ApplySize();
     }
 
@@ -244,7 +244,7 @@ public sealed class PhotoView : Grid
         _editing = false;
         _captionArea.Children.Clear();
         bool empty = Photo.Caption.Length == 0;
-        var text = Ui.Text(empty ? "双击这里写说明" : Photo.Caption, empty ? Pixel.Brush(0xC4B59A) : Pixel.Ink, wrap: false);
+        var text = Ui.Text(empty ? L.T("双击这里写说明") : Photo.Caption, empty ? Pixel.Brush(0xC4B59A) : Pixel.Ink, wrap: false);
         text.TextTrimming = TextTrimming.CharacterEllipsis;
         text.VerticalAlignment = VerticalAlignment.Center;
         text.Margin = new Thickness(2, 0, 16, 0);
@@ -314,7 +314,7 @@ public sealed class PhotoView : Grid
             Margin = new Thickness(0, 0, 5, 5),
             Cursor = Cursors.SizeNWSE,
         };
-        AutomationProperties.SetName(host, "缩放");
+        AutomationProperties.SetName(host, L.T("缩放"));
 
         double startWidth = 0, startX = 0;
         bool resizing = false;

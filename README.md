@@ -1,27 +1,49 @@
 # 软木板 CorkBoard
 
-一块挂在电脑上的**像素风软木板**：想到什么就随手贴一张便签，攒多了交给 AI，整理成一张张能勾选的清单。
+**[中文](#中文) · [English](#english)**
 
-适合记工作灵感、代码 bug、游戏点子这类“想到就要记、回头再理”的东西。
+一块挂在电脑上的像素风软木板：想到什么随手贴一张便签，攒多了交给 AI，整理成一张张能勾选的清单。
 
-> A pixel-art cork board for Windows: jot down sticky notes in a second, then let AI turn them into checklists.
+A pixel-art cork board for Windows: jot down sticky notes in a second, then let AI turn them into checklists.
 
-<!-- 在这里放一两张截图效果最好，比如：![软木板](docs/screenshot.png) -->
+<!-- 在这里放一两张截图效果最好 / A screenshot or two works best here: ![CorkBoard](docs/screenshot.png) -->
 
-## 主要功能
+---
 
-- **随手记**：在任何软件里按一个快捷键，弹出一张便签，写完就贴到板上；也能直接粘贴截图。
+## 中文
+
+### 这是什么
+
+软木板适合记工作灵感、代码 bug、游戏点子这类“想到就要记、回头再理”的东西。在任何软件里按一个快捷键就能记一张便签，攒多了交给 AI 整理成清单；整个界面都是手绘风格的像素软木板，便签、夹子、抽屉、胶带座都像真的一样摆在板上。
+
+### 主要功能
+
+- **随手记**：在任何软件里按 `Ctrl+Alt+N` 弹出便签，写完按 `Ctrl+Enter` 贴到板上；也能直接粘贴截图。
 - **交给 AI 整理**：把散落的便签整理成可勾选、可划掉的清单。先预览，确认后才贴上，随时可以撤销。整理出好几张时，可以分开贴，也可以合成一张、分成几个大标题。
 - **支持多种 AI**：Claude、ChatGPT、Grok 可以用账号登录（通过各自的官方命令行工具），也可以用 API Key 接 Gemini、DeepSeek 或任何兼容 OpenAI 接口的服务。
 - **夹子**：同一主题的便签夹在一起，一页一页翻看。
-- **多块木板**：工作、生活、不同项目分开放，快捷键一键切换。
-- **贴图片和截图**：粘贴、拖入，或者用截图快捷键框选屏幕直接钉上；还能在图上画像素风的圈、框和箭头。
-- **抽屉和胶带**：做完的清单收进左边的抽屉；用右边的胶带座把几张清单粘成一组一起移动。
-- **搜索**：跨所有木板搜便签、清单、夹子和图片说明。
+- **多块木板**：工作、生活、不同项目分开放，`Ctrl+Tab` 切换。
+- **贴图片和截图**：粘贴、拖入，或者在任何软件里按 `Ctrl+Alt+P` 框选屏幕直接钉上；还能在图上画像素风的圈、框和箭头。
+- **抽屉和胶带**：做完的清单收进左边框里的抽屉；用右边栏的胶带座把几张清单粘成一组一起移动。
+- **搜索**：`Ctrl+F` 跨所有木板搜便签、清单、夹子和图片说明。
 - **自动备份**：每天自动备份所有木板和图片，可以一键恢复。
+- **中文 / English**：第一次打开先选界面语言，之后在设置里随时切换。
 - **快捷键全部可改**，第一次打开有新手教程。
 
-## 下载和使用
+### 1.2.0 更新内容
+
+**新增**
+- **中英文界面**：第一次打开先选择语言，之后可以在设置里随时切换；AI 整理出的清单和便签原文用同一种语言。附带英文说明 `README.en.txt`。
+- **看图页重新设计**：像素风“看片台”，顶栏改成统一高度的分段控件：缩小、比例读数、放大、适合窗口、1:1，图标全部是像素画。
+- **滚轮缩放**：在看图页直接滚动滚轮就能放大缩小，以光标指着的位置为中心；放大后按住左键拖动查看，`Shift+滚轮` 上下滚动。
+- **标记工具面板**：标记时左边滑出一块纸质工具面板，有圈、框、箭头三种工具，8 种颜色，细、中、粗、特粗 4 档笔画，还有当前画笔预览。快捷键：`Ctrl+Z` 撤销一笔，`1`–`4` 切换粗细，`Esc` 退出。
+
+**修复**
+- 标记时画的圈和箭头不从鼠标位置开始（图片居中显示时会往左上偏）。
+- 另存的标记图片边缘发糊、最细的线变成暗红色；现在每一笔都是硬边像素块。
+- 程序文件属性里的版本号后面多出一长串提交编号。
+
+### 下载和使用
 
 1. 到 [Releases](../../releases) 下载最新的 `CorkBoard-vX.X.X-win-x64.zip`。
 2. 解压后双击 `CorkBoard.exe` 就能用，不用安装（适用于 64 位 Windows 10 / 11）。
@@ -29,32 +51,83 @@
 
 记便签、夹子、清单都不需要 AI；只有“整理”功能需要在设置里选一个 AI。
 
-## 数据和隐私
+### 数据和隐私
 
 - 所有数据都存在本机的 `%USERPROFILE%\.corkboard\` 目录，不上传到任何服务器。
 - API Key 用 Windows 的加密（DPAPI）保存，只有当前用户能解开。
 - 只有点“整理”时，便签的文字才会发给你选的那个 AI；图片本身不会发送。
 
-## 从源码构建
+---
 
-需要 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)。
+## English
+
+### What it is
+
+CorkBoard is for the stuff you need to write down *right now* and sort out later: work ideas, code bugs, game ideas. Press one shortcut from any app to jot a note; when they pile up, let an AI sort them into checklists. The whole app is a hand-drawn pixel-art cork board, with notes, clips, a drawer and a tape dispenser that look and behave like the real thing.
+
+### Features
+
+- **Quick notes**: press `Ctrl+Alt+N` from any app, type, then `Ctrl+Enter` to pin it. You can paste screenshots too.
+- **Sort with AI**: turn loose notes into checklists you can tick off or strike out. You preview the result first and nothing is pinned until you OK it; you can always undo. When the AI makes several lists, keep them separate or merge them into one list with sections.
+- **Many AIs**: sign in with your Claude, ChatGPT or Grok account (through their official command-line tools), or use an API key for Gemini, DeepSeek or any OpenAI-compatible service.
+- **Clips**: clip notes on the same topic together and flip through them page by page.
+- **Multiple boards**: keep work, life and projects apart; `Ctrl+Tab` switches.
+- **Photos and screenshots**: paste or drag images in, or press `Ctrl+Alt+P` from any app to grab part of the screen; mark them up with pixel-art circles, boxes and arrows.
+- **Drawer and tape**: put finished lists away in the drawer built into the left frame; use the tape dispenser on the right rail to tape lists together so they move as one.
+- **Search**: `Ctrl+F` searches notes, lists, clips and captions on every board.
+- **Automatic backups**: every board and image is backed up daily and can be restored in one click.
+- **中文 / English**: pick a language the first time you open it, and switch anytime in Settings.
+- **Every shortcut can be changed**, and there's a quick tour the first time you open it.
+
+### What's new in 1.2.0
+
+**New**
+- **English interface**: choose Chinese or English on first launch and switch anytime in Settings; AI-sorted lists come out in the same language as your notes. An English guide, `README.en.txt`, is included.
+- **Redesigned photo viewer**: a pixel-art "light table" with a matching toolbar: zoom out, zoom readout, zoom in, fit and 1:1, all as pixel-art icons of the same size.
+- **Scroll to zoom**: scroll the mouse wheel to zoom around the cursor; drag to pan when zoomed in, and use `Shift+wheel` to scroll.
+- **Mark-up panel**: a paper tool panel slides in with circle, box and arrow tools, 8 colors, 4 stroke widths (thin to extra thick) and a live pen preview. Shortcuts: `Ctrl+Z` undo, `1`–`4` stroke width, `Esc` to leave.
+
+**Fixed**
+- Circles and arrows didn't start where you pressed the mouse (they were offset when the photo was centered).
+- Saved mark-ups had blurry edges and the thinnest lines came out dull; every stroke is now crisp pixels.
+- The version in the file's properties had a long commit hash tacked on.
+
+### Download
+
+1. Get the latest `CorkBoard-vX.X.X-win-x64.zip` from [Releases](../../releases).
+2. Unzip it and double-click `CorkBoard.exe`; nothing to install (64-bit Windows 10 / 11).
+3. The app isn't digitally signed, so Windows may show "Windows protected your PC"; click "More info" → "Run anyway".
+
+Notes, clips and lists work without any AI; only sorting needs one, picked in Settings.
+
+### Data and privacy
+
+- Everything is stored locally in `%USERPROFILE%\.corkboard\`; nothing is uploaded to a server.
+- API keys are encrypted with Windows DPAPI, so only your Windows user can read them.
+- Note text is sent to the AI you chose only when you click Sort; images themselves are never sent.
+
+---
+
+## 从源码构建 / Build from source
+
+需要 / Requires [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
 
 ```powershell
 dotnet build -c Release
 dotnet run
 ```
 
-打包成单个 exe：
+打包成单个 exe / Publish a single exe:
 
 ```powershell
 dotnet publish -p:PublishProfile=Share
 ```
 
-## 用到的开源资源
+## 用到的开源资源 / Credits
 
-- 界面字体：[Fusion Pixel 缝合像素字体](https://github.com/TakWolf/fusion-pixel-font)，SIL Open Font License 1.1，协议见 `Assets/FusionPixel-LICENSE.txt`。
+- 界面字体 / UI font: [Fusion Pixel 缝合像素字体](https://github.com/TakWolf/fusion-pixel-font), SIL Open Font License 1.1 — see `Assets/FusionPixel-LICENSE.txt`.
 
-## 作者
+## 作者 / Author
 
-- 邮箱：naihuaihuai2468@gmail.com
-- GitHub：[NaiHuaiHuai](https://github.com/NaiHuaiHuai)
+- 邮箱 / Email: naihuaihuai2468@gmail.com
+- GitHub: [NaiHuaiHuai](https://github.com/NaiHuaiHuai)

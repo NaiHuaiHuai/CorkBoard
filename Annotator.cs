@@ -23,18 +23,18 @@ public sealed class Annotator
     /// <summary>可选的颜色（按钮上的顺序）。</summary>
     public static readonly (Color Color, string Name)[] Palette =
     {
-        (Red, "红"),
-        (Color.FromRgb(0xF0, 0x8A, 0x24), "橙"),
-        (Yellow, "黄"),
-        (Color.FromRgb(0x4C, 0xB0, 0x50), "绿"),
-        (Color.FromRgb(0x3D, 0x8F, 0xE0), "蓝"),
-        (Color.FromRgb(0x9B, 0x5D, 0xE5), "紫"),
-        (Color.FromRgb(0x24, 0x24, 0x28), "黑"),
-        (Color.FromRgb(0xF8, 0xF8, 0xF8), "白"),
+        (Red, L.T("红")),
+        (Color.FromRgb(0xF0, 0x8A, 0x24), L.T("橙")),
+        (Yellow, L.T("黄")),
+        (Color.FromRgb(0x4C, 0xB0, 0x50), L.T("绿")),
+        (Color.FromRgb(0x3D, 0x8F, 0xE0), L.T("蓝")),
+        (Color.FromRgb(0x9B, 0x5D, 0xE5), L.T("紫")),
+        (Color.FromRgb(0x24, 0x24, 0x28), L.T("黑")),
+        (Color.FromRgb(0xF8, 0xF8, 0xF8), L.T("白")),
     };
 
     /// <summary>可选的笔画粗细（格子数）和名字。</summary>
-    public static readonly (int Width, string Name)[] Widths = { (1, "细"), (2, "中"), (3, "粗"), (5, "特粗") };
+    public static readonly (int Width, string Name)[] Widths = { (1, L.T("细")), (2, L.T("中")), (3, L.T("粗")), (5, L.T("特粗")) };
 
     /// <summary>描边色：深色的笔配浅描边，其余配同色系的深描边，放在什么底色上都看得清。</summary>
     public static Color OutlineOf(Color c)

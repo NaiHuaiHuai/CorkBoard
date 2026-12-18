@@ -37,7 +37,7 @@ public static class AiProviders
         new AiProvider("grok", "Grok", "https://api.x.ai/v1", "grok-4.7", "https://console.x.ai"),
         // DeepSeek 文档建议显式给足 max_tokens，否则 JSON 可能被截断
         new AiProvider("deepseek", "DeepSeek", "https://api.deepseek.com", "deepseek-flash", "https://platform.deepseek.com/api_keys", MaxTokens: 8192),
-        new AiProvider(CustomId, "自定义 AI", "", "", ""),
+        new AiProvider(CustomId, L.T("自定义 AI"), "", "", ""),
     };
 
     public static AiProvider Get(string? id) => All.FirstOrDefault(p => p.Id == id) ?? All[0];
@@ -133,7 +133,7 @@ public static class OpenAiClient
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
         {
-            throw new AiException($"{name} 返回的模型列表看不懂，可以手动填模型名");
+            throw new AiException(L.T($"{name} 返回的模型列表看不懂，可以手动填模型名"));
         }
     }
 
@@ -167,11 +167,11 @@ public static class OpenAiClient
         catch (OperationCanceledException) when (user.IsCancellationRequested) { throw; }
         catch (OperationCanceledException)
         {
-            throw new AiException($"{name} 超过 5 分钟没有返回，已停止");
+            throw new AiException(L.T($"{name} 超过 5 分钟没有返回，已停止"));
         }
         catch (HttpRequestException)
         {
-            throw new AiException($"连不上 {name}。请检查网络；如果这项服务在你的网络下需要代理，请开启系统代理，或在 AI 设置里改接口地址。", needsSetup: true);
+            throw new AiException(L.T($"连不上 {name}。请检查网络；如果这项服务在你的网络下需要代理，请开启系统代理，或在 AI 设置里改接口地址。"), needsSetup: true);
         }
     }
 
@@ -179,10 +179,10 @@ public static class OpenAiClient
     {
         if (!Uri.TryCreate(baseUrl.Trim().TrimEnd('/') + "/" + path, UriKind.Absolute, out var uri) ||
             uri.Scheme is not ("http" or "https"))
-            throw new AiException("接口地址不正确，应该以 https:// 开头", needsSetup: true);
+            throw new AiException(L.T("接口地址不正确，应该以 https:// 开头"), needsSetup: true);
         // 明文 http 会把 Key 暴露在网络上，只允许本机地址（比如本地模型）
         if (uri.Scheme == "http" && !uri.IsLoopback && !string.IsNullOrEmpty(key))
-            throw new AiException("为了保护 API Key，非本机地址必须使用 https://", needsSetup: true);
+            throw new AiException(L.T("为了保护 API Key，非本机地址必须使用 https://"), needsSetup: true);
         return uri;
     }
 
@@ -199,14 +199,14 @@ public static class OpenAiClient
             var choice = doc.RootElement.GetProperty("choices")[0];
             string? content = choice.GetProperty("message").GetProperty("content").GetString();
             if (choice.TryGetProperty("finish_reason", out var reason) && reason.ValueKind == JsonValueKind.String && reason.GetString() == "length")
-                throw new AiException($"{name} 的回答太长被截断了。可以少选几张便签再试，或者换个模型。");
+                throw new AiException(L.T($"{name} 的回答太长被截断了。可以少选几张便签再试，或者换个模型。"));
             if (string.IsNullOrWhiteSpace(content))
-                throw new AiException($"{name} 返回了空内容，请再试一次");
+                throw new AiException(L.T($"{name} 返回了空内容，请再试一次"));
             return content;
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException)
         {
-            throw new AiException($"{name} 返回的内容看不懂。如果用了中转服务，请确认它兼容 OpenAI 接口。");
+            throw new AiException(L.T($"{name} 返回的内容看不懂。如果用了中转服务，请确认它兼容 OpenAI 接口。"));
         }
     }
 
@@ -224,17 +224,17 @@ public static class OpenAiClient
     {
         string detail = ErrorMessage(body);
         if (!string.IsNullOrEmpty(key)) detail = detail.Replace(key, "***");
-        string tail = detail.Length > 0 ? $"\n服务返回：{(detail.Length > 200 ? detail[..200] + "…" : detail)}" : "";
+        string tail = detail.Length > 0 ? L.T($"\n服务返回：{(detail.Length > 200 ? detail[..200] + "…" : detail)}") : "";
         if (status == HttpStatusCode.BadRequest && IsKeyProblem(body))
             status = HttpStatusCode.Unauthorized;
         return (int)status switch
         {
-            401 => new AiException($"{name} 拒绝了这个 API Key，请检查是否填对。{tail}", needsSetup: true),
-            403 => new AiException($"{name} 拒绝访问。可能是账号没有权限，或者所在地区不支持。{tail}", needsSetup: true),
-            404 => new AiException($"{name} 找不到这个模型或接口，请检查模型名和接口地址。{tail}", needsSetup: true),
-            402 or 429 => new AiException($"{name} 提示额度不足或请求太频繁。API 额度通常和网页版会员是分开的，请到它的控制台确认。{tail}"),
-            >= 500 => new AiException($"{name} 服务暂时出错（{(int)status}），请稍后再试。{tail}"),
-            _ => new AiException($"{name} 返回错误（{(int)status}）。{tail}", needsSetup: true),
+            401 => new AiException(L.T($"{name} 拒绝了这个 API Key，请检查是否填对。{tail}"), needsSetup: true),
+            403 => new AiException(L.T($"{name} 拒绝访问。可能是账号没有权限，或者所在地区不支持。{tail}"), needsSetup: true),
+            404 => new AiException(L.T($"{name} 找不到这个模型或接口，请检查模型名和接口地址。{tail}"), needsSetup: true),
+            402 or 429 => new AiException(L.T($"{name} 提示额度不足或请求太频繁。API 额度通常和网页版会员是分开的，请到它的控制台确认。{tail}")),
+            >= 500 => new AiException(L.T($"{name} 服务暂时出错（{(int)status}），请稍后再试。{tail}")),
+            _ => new AiException(L.T($"{name} 返回错误（{(int)status}）。{tail}"), needsSetup: true),
         };
     }
 
@@ -307,14 +307,14 @@ public static class AiService
     public static string Describe(BoardData data)
     {
         var provider = Current(data);
-        if (provider.IsClaudeCode) return "本机 Claude Code";
+        if (provider.IsClaudeCode) return L.T("本机 Claude Code");
         if (UsesAccount(data, provider))
         {
             string accountModel = AccountModelOf(data, provider);
-            return accountModel.Length > 0 ? $"{provider.Name} 账号（{accountModel}）" : $"{provider.Name} 账号";
+            return accountModel.Length > 0 ? L.T($"{provider.Name} 账号（{accountModel}）") : L.T($"{provider.Name} 账号");
         }
         string model = ModelOf(data, provider);
-        return model.Length > 0 ? $"{provider.Name}（{model}）" : provider.Name;
+        return model.Length > 0 ? L.T($"{provider.Name}（{model}）") : provider.Name;
     }
 
     /// <summary>发送前检查配置，缺什么就直接提示，不白等一次请求。</summary>
@@ -323,9 +323,9 @@ public static class AiService
         string baseUrl = BaseUrlOf(data, provider), model = ModelOf(data, provider);
         string? key = keys.Get(provider.Id);
         if (provider.RequiresKey && string.IsNullOrEmpty(key))
-            throw new AiException($"还没有填 {provider.Name} 的 API Key。", needsSetup: true);
-        if (baseUrl.Length == 0) throw new AiException("还没有填接口地址。", needsSetup: true);
-        if (model.Length == 0) throw new AiException("还没有填模型名。", needsSetup: true);
+            throw new AiException(L.T($"还没有填 {provider.Name} 的 API Key。"), needsSetup: true);
+        if (baseUrl.Length == 0) throw new AiException(L.T("还没有填接口地址。"), needsSetup: true);
+        if (model.Length == 0) throw new AiException(L.T("还没有填模型名。"), needsSetup: true);
         return (baseUrl, key, model);
     }
 
@@ -335,7 +335,7 @@ public static class AiService
         if (provider.IsClaudeCode)
         {
             string exe = ClaudeRunner.Locate(data.ClaudePath)
-                ?? throw new AiException("没有找到 Claude Code。可以在 AI 设置里手动指定 claude.exe 的位置，或者换一个 AI。", needsSetup: true);
+                ?? throw new AiException(L.T("没有找到 Claude Code。可以在 AI 设置里手动指定 claude.exe 的位置，或者换一个 AI。"), needsSetup: true);
             // 工作目录用空的临时目录，不用数据目录（那里有 board.json 和 keys.dat）
             string workDir = Path.Combine(Path.GetTempPath(), "corkboard-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(workDir);
@@ -353,7 +353,7 @@ public static class AiService
         if (UsesAccount(data, provider))
         {
             string exe = AccountCli.Locate(provider.Id)
-                ?? throw new AiException($"没有找到 {AccountCli.ToolName(provider.Id)}。可以先安装它，或者在 AI 设置里改用 API Key。", needsSetup: true);
+                ?? throw new AiException(L.T($"没有找到 {AccountCli.ToolName(provider.Id)}。可以先安装它，或者在 AI 设置里改用 API Key。"), needsSetup: true);
             return await AccountCli.RunAsync(provider.Id, provider.Name, exe, AccountModelOf(data, provider), prompt, cancel);
         }
 
@@ -367,7 +367,7 @@ public static class AiService
         if (UsesAccount(data, provider))
         {
             string exe = AccountCli.Locate(provider.Id)
-                ?? throw new AiException($"没有找到 {AccountCli.ToolName(provider.Id)}。", needsSetup: true);
+                ?? throw new AiException(L.T($"没有找到 {AccountCli.ToolName(provider.Id)}。"), needsSetup: true);
             return AccountCli.RunAsync(provider.Id, provider.Name, exe, AccountModelOf(data, provider), "Reply with this JSON only: {\"ok\":true}", cancel);
         }
 

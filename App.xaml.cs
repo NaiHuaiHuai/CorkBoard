@@ -46,6 +46,13 @@ public partial class App : Application
         }) { IsBackground = true }.Start();
 
         _store = new Store();
+        if (_store.Main.Language is null)
+        {
+            // 第一次打开（或从旧版升级）：先选语言，再建主窗口和新手教程
+            var page = new LanguageWindow(L.SystemDefault);
+            page.ShowDialog();
+            _store.SetLanguage(page.Choice);
+        }
         Shortcuts.Source = _store.Main;
         Backups.Start(_store);
         _main = new MainWindow(_store, ShowQuickNote);
@@ -56,8 +63,8 @@ public partial class App : Application
 
         _main.Show();
         if (_store.LoadWarning is { } warning) _main.Toast(warning);
-        var busy = Shortcuts.All.Where(d => d.Global && !IsActive(d.Id)).Select(d => $"{d.Name}（{Shortcuts.Label(d.Id)}）").ToList();
-        if (busy.Count > 0) _main.Toast($"快捷键 {string.Join("、", busy)} 被其他软件占用了，可以在设置里换一个");
+        var busy = Shortcuts.All.Where(d => d.Global && !IsActive(d.Id)).Select(d => L.T($"{d.Name}（{Shortcuts.Label(d.Id)}）")).ToList();
+        if (busy.Count > 0) _main.Toast(L.T($"快捷键 {L.Join(busy)} 被其他软件占用了，可以在设置里换一个"));
     }
 
     private void AddNote(string text, int color, string? image)
@@ -70,7 +77,7 @@ public partial class App : Application
         _store.Data.Inbox.Add(new Note { Text = text, Color = color });
         _store.Save();
         _main.Rebuild();
-        _main.Toast(_store.Index.Boards.Count > 1 ? $"贴到「{_store.Current.Name}」了" : "贴上了");
+        _main.Toast(_store.Index.Boards.Count > 1 ? L.T($"贴到「{_store.Current.Name}」了") : L.T("贴上了"));
     }
 
     private CaptureWindow? _capture;
@@ -149,9 +156,9 @@ public partial class App : Application
         var menu = new Forms.ContextMenuStrip { ShowImageMargin = false };
         _trayNewNote = menu.Items.Add("", null, (_, _) => Dispatcher.BeginInvoke(ShowQuickNote));
         _trayCapture = menu.Items.Add("", null, (_, _) => Dispatcher.BeginInvoke(StartCapture));
-        menu.Items.Add("打开软木板", null, (_, _) => Dispatcher.BeginInvoke(ShowMain));
+        menu.Items.Add(L.T("打开软木板"), null, (_, _) => Dispatcher.BeginInvoke(ShowMain));
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("退出", null, (_, _) => Dispatcher.BeginInvoke(ExitApp));
+        menu.Items.Add(L.T("退出"), null, (_, _) => Dispatcher.BeginInvoke(ExitApp));
 
         _tray = new Forms.NotifyIcon
         {
@@ -168,9 +175,9 @@ public partial class App : Application
 
     private void UpdateTrayText()
     {
-        if (_tray is not null) _tray.Text = $"软木板 · {HotkeyLabel} 记便签";
-        if (_trayNewNote is not null) _trayNewNote.Text = $"新便签\t{HotkeyLabel}";
-        if (_trayCapture is not null) _trayCapture.Text = $"截图贴到板上\t{Shortcuts.Label(Shortcuts.Capture)}";
+        if (_tray is not null) _tray.Text = L.T($"软木板 · {HotkeyLabel} 记便签");
+        if (_trayNewNote is not null) _trayNewNote.Text = L.T($"新便签\t{HotkeyLabel}");
+        if (_trayCapture is not null) _trayCapture.Text = L.T($"截图贴到板上\t{Shortcuts.Label(Shortcuts.Capture)}");
     }
 
     private Drawing.Icon MakeIcon()

@@ -75,7 +75,7 @@
 
     <!-- 右键菜单：弹出层不继承窗口的字体设置，要在这里写明 -->
     <Style x:Key="PixelMenu" TargetType="ContextMenu">
-      <Setter Property="FontFamily" Value="{StaticResource PixelFont}" />
+      <Setter Property="FontFamily" Value="{DynamicResource PixelFont}" />
       <Setter Property="FontSize" Value="16" />
       <Setter Property="Foreground" Value="#3B2A16" />
       <Setter Property="HasDropShadow" Value="False" />

@@ -54,13 +54,13 @@ public partial class MainWindow
         {
             if (!_pulling) return;
             e.Handled = true;
-            CancelPull("胶带缩回去了");
+            CancelPull(L.T("胶带缩回去了"));
         };
         PreviewKeyDown += (_, e) =>
         {
             if (!_pulling || e.Key != Key.Escape) return;
             e.Handled = true;
-            CancelPull("胶带缩回去了");
+            CancelPull(L.T("胶带缩回去了"));
         };
     }
 
@@ -107,12 +107,12 @@ public partial class MainWindow
             {
                 foreach (var old in menu.Items.OfType<MenuItem>().Where(m => Equals(m.Tag, "tape") || Equals(m.Tag, "drawer")).ToList()) menu.Items.Remove(old);
                 var group = GroupViews(sheet.Id);
-                var store = MenuEntry(group.Count > 1 ? $"收进抽屉（连同粘着的 {group.Count - 1} 张）" : "收进抽屉", "SheetToDrawer", () => StoreSheets(GroupViews(sheet.Id)));
+                var store = MenuEntry(group.Count > 1 ? L.T($"收进抽屉（连同粘着的 {group.Count - 1} 张）") : L.T("收进抽屉"), "SheetToDrawer", () => StoreSheets(GroupViews(sheet.Id)));
                 store.Tag = "drawer";
                 menu.Items.Insert(0, store);
                 var mine = Tapes.Where(t => t.A == sheet.Id || t.B == sheet.Id).ToList();
                 if (mine.Count == 0) return;
-                var tear = MenuEntry(mine.Count > 1 ? $"撕下胶带（{mine.Count} 段）" : "撕下胶带", "TapeTear", () =>
+                var tear = MenuEntry(mine.Count > 1 ? L.T($"撕下胶带（{mine.Count} 段）") : L.T("撕下胶带"), "TapeTear", () =>
                 {
                     foreach (var t in mine) TearTape(t);
                 });
@@ -206,7 +206,7 @@ public partial class MainWindow
     {
         var view = new TapeView(tape);
         Panel.SetZIndex(view, 1_000_000);
-        AutomationProperties.SetName(view, "胶带");
+        AutomationProperties.SetName(view, L.T("胶带"));
         // 胶带只是看的：点击直接穿透到下面的清单，不会挡住勾选框。撕胶带在清单的右键菜单里
         view.IsHitTestVisible = false;
         BoardCanvas.Children.Add(view);
@@ -262,7 +262,7 @@ public partial class MainWindow
         if (Data.Sheets.Count < 2)
         {
             Chomp();
-            Toast("至少要有两张清单才能用胶带粘");
+            Toast(L.T("至少要有两张清单才能用胶带粘"));
             return;
         }
 
@@ -271,7 +271,7 @@ public partial class MainWindow
         _strip = new TapeStrip { From = ExitPoint(), To = mouse };
         TapeLayer.Children.Add(_strip);
         Mouse.OverrideCursor = Cursors.Cross;
-        Toast("点第一张清单（右键取消）");
+        Toast(L.T("点第一张清单（右键取消）"));
     }
 
     private Point ExitPoint() => Dispenser.TranslatePoint(TapeExit, TapeLayer);
@@ -292,7 +292,7 @@ public partial class MainWindow
         if (Dispenser.IsMouseOver)
         {
             e.Handled = true;
-            CancelPull("胶带缩回去了");
+            CancelPull(L.T("胶带缩回去了"));
             return;
         }
 
@@ -317,7 +317,7 @@ public partial class MainWindow
         {
             // 再点一次同一张：取消选它
             hit.SetHighlight(false);
-            Toast("点第一张清单（右键取消）");
+            Toast(L.T("点第一张清单（右键取消）"));
             return;
         }
 
@@ -325,7 +325,7 @@ public partial class MainWindow
         hit.SetHighlight(true);
         if (_picked.Count < 2)
         {
-            Toast("再点第二张清单");
+            Toast(L.T("再点第二张清单"));
             return;
         }
 
@@ -408,7 +408,7 @@ public partial class MainWindow
 
         if (GroupOf(first.Sheet.Id).Contains(second.Sheet.Id))
         {
-            Toast("这两张已经粘在一起了");
+            Toast(L.T("这两张已经粘在一起了"));
             return;
         }
         Join(first, second);
@@ -450,7 +450,7 @@ public partial class MainWindow
             PositionTapes();
             AnimateStick(tapeView);
             SaveMoved();
-            Toast("粘好了，拖动其中任意一张就会一起走");
+            Toast(L.T("粘好了，拖动其中任意一张就会一起走"));
         };
         timer.Start();
     }
@@ -575,7 +575,7 @@ public partial class MainWindow
             RemoveTape(tape);
             if (a is not null && b is not null && !GroupOf(a.Sheet.Id).Contains(b.Sheet.Id)) NudgeApart(a, b, horizontal);
             Save();
-            Toast("胶带撕下来了");
+            Toast(L.T("胶带撕下来了"));
         };
         timer.Start();
     }

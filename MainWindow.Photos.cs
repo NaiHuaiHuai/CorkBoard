@@ -36,12 +36,12 @@ public partial class MainWindow
 
         // 板面空白处右键：粘贴图片、选择图片文件
         var menu = new ContextMenu { Style = Ui.Style("PixelMenu") };
-        var paste = MenuEntry("粘贴图片", "BoardPaste", () => PasteImage(_menuPoint));
+        var paste = MenuEntry(L.T("粘贴图片"), "BoardPaste", () => PasteImage(_menuPoint));
         menu.Items.Add(paste);
-        menu.Items.Add(MenuEntry("选择图片文件…", "BoardPickImage", () => PickImageFiles(_menuPoint)));
+        menu.Items.Add(MenuEntry(L.T("选择图片文件…"), "BoardPickImage", () => PickImageFiles(_menuPoint)));
         menu.Opened += (_, _) =>
         {
-            paste.Header = $"粘贴图片  {Shortcuts.Label(Shortcuts.PasteImage)}";
+            paste.Header = L.T($"粘贴图片  {Shortcuts.Label(Shortcuts.PasteImage)}");
             paste.IsEnabled = ClipboardHasImage();
         };
         menu.PlacementTarget = BoardCanvas;
@@ -98,10 +98,10 @@ public partial class MainWindow
         }
         catch (System.Runtime.InteropServices.COMException)
         {
-            Toast("剪贴板被其他程序占用，请再试一次");
+            Toast(L.T("剪贴板被其他程序占用，请再试一次"));
             return true;
         }
-        Toast("剪贴板里没有图片");
+        Toast(L.T("剪贴板里没有图片"));
         return false;
     }
 
@@ -154,9 +154,9 @@ public partial class MainWindow
     {
         var dialog = new OpenFileDialog
         {
-            Title = "选择要钉到板上的图片",
+            Title = L.T("选择要钉到板上的图片"),
             Multiselect = true,
-            Filter = "图片|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp",
+            Filter = L.T("图片|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp"),
         };
         if (dialog.ShowDialog(this) == true) AddImageFiles(dialog.FileNames, at ?? PastePoint());
     }
@@ -168,10 +168,10 @@ public partial class MainWindow
         foreach (string file in files)
         {
             if (PhotoStore.ImportFile(_store.Dir, file, out string? problem) is { } name) added.Add(name);
-            else problems.Add($"{Path.GetFileName(file)}（{problem}）");
+            else problems.Add(L.T($"{Path.GetFileName(file)}（{problem}）"));
         }
         AddPhotos(added, at, problems.Count);
-        if (problems.Count > 0 && added.Count == 0) Toast($"没有贴上：{string.Join("、", problems.Take(2))}");
+        if (problems.Count > 0 && added.Count == 0) Toast(L.T($"没有贴上：{L.Join(problems.Take(2))}"));
     }
 
     /// <summary>把导入好的图片钉到板上。几张一起时稍微错开，像随手一叠放上去。</summary>
@@ -196,7 +196,7 @@ public partial class MainWindow
         if (reveal)
             // 先列出来再闪：闪烁框会加进同一个画布
             foreach (var view in BoardCanvas.Children.OfType<PhotoView>().Where(v => added.Contains(v.Photo)).ToList()) Reveal(view);
-        Toast(skipped > 0 ? $"贴上了 {names.Count} 张图片，{skipped} 个文件没贴上" : names.Count == 1 ? "图片贴上了" : $"贴上了 {names.Count} 张图片");
+        Toast(skipped > 0 ? L.T($"贴上了 {names.Count} 张图片，{skipped} 个文件没贴上") : names.Count == 1 ? L.T("图片贴上了") : L.T($"贴上了 {names.Count} 张图片"));
     }
 
     private void AddPhoto(Photo photo)
@@ -214,8 +214,8 @@ public partial class MainWindow
         };
 
         var menu = new ContextMenu { Style = Ui.Style("PixelMenu") };
-        menu.Items.Add(MenuEntry("看大图", "PhotoOpen", () => ShowPhoto(photo)));
-        menu.Items.Add(MenuEntry("删除", "MenuDelete", () => DeletePhoto(photo, view)));
+        menu.Items.Add(MenuEntry(L.T("看大图"), "PhotoOpen", () => ShowPhoto(photo)));
+        menu.Items.Add(MenuEntry(L.T("删除"), "MenuDelete", () => DeletePhoto(photo, view)));
         view.ContextMenu = menu;
 
         Ui.MakeDraggable(view, view, BoardCanvas,
@@ -258,7 +258,7 @@ public partial class MainWindow
                 if (Photos.Count == 0) Data.Photos = null;
             },
             () => Photos.Insert(Math.Min(index, Photos.Count), photo),
-            "图片掉下去了");
+            L.T("图片掉下去了"));
     }
 
     // ---------- 看大图 ----------
@@ -280,7 +280,7 @@ public partial class MainWindow
         Save();
         Rebuild();
         RevealWhere<PhotoView>(v => v.Photo == copy);
-        Toast("标记好了，另存成了一张新图，原图还在");
+        Toast(L.T("标记好了，另存成了一张新图，原图还在"));
     }
 
     /// <param name="saved">标记好另存的新图片文件名交给谁；不给时当作板上的相片，新图钉在原图旁边。</param>
@@ -305,7 +305,7 @@ public partial class MainWindow
         var source = PhotoStore.Load(PhotoStore.PathOf(_store.Dir, photo));
         if (source is null)
         {
-            Toast("图片文件丢失了");
+            Toast(L.T("图片文件丢失了"));
             return;
         }
 
@@ -391,7 +391,7 @@ public partial class MainWindow
         var close = new Button { Style = Ui.Style("PixelBtn"), Background = Pixel.Brush(0xE08A74), Width = BarH, Height = BarH, Padding = new Thickness(0, 0, 4, 4), Content = Ui.Sprite(BarIcon("close")) };
         close.Click += (_, _) => Close();
         AutomationProperties.SetAutomationId(close, "PhotoClose");
-        AutomationProperties.SetName(close, "关闭");
+        AutomationProperties.SetName(close, L.T("关闭"));
         close.Margin = new Thickness(20, 0, 0, 0);
         DockPanel.SetDock(close, Dock.Right);
         bar.Children.Add(close);
@@ -401,13 +401,13 @@ public partial class MainWindow
         pencil.VerticalAlignment = VerticalAlignment.Center;
         pencil.Margin = new Thickness(0, 0, 8, 0);
         markFace.Children.Add(pencil);
-        var markText = Ui.Text("标记", Pixel.Ink, wrap: false);
+        var markText = Ui.Text(L.T("标记"), Pixel.Ink, wrap: false);
         markText.VerticalAlignment = VerticalAlignment.Center;
         markFace.Children.Add(markText);
         // 定好最小宽度：“标记”和“标记中”切换时按钮不变宽，旁边的缩放组也就不会被推着跳
         var mark = new Button { Style = Ui.Style("PixelBtn"), Background = Pixel.Brush(0xE8A84A), Height = BarH, MinWidth = 120, Padding = new Thickness(16, 0, 20, 4), Content = markFace };
         AutomationProperties.SetAutomationId(mark, "PhotoMark");
-        AutomationProperties.SetName(mark, "标记");
+        AutomationProperties.SetName(mark, L.T("标记"));
         mark.Margin = new Thickness(12, 0, 0, 0);
         DockPanel.SetDock(mark, Dock.Right);
         bar.Children.Add(mark);
@@ -433,24 +433,24 @@ public partial class MainWindow
             return b;
         }
         void Divider(bool strong) => segs.Children.Add(new Border { Width = 2, Background = strong ? Pixel.Ink : Pixel.Brush(0xC9B994), Margin = strong ? new Thickness(0) : new Thickness(0, 6, 0, 6) });
-        Seg(Ui.Sprite(BarIcon("minus")), 36, "PhotoZoomOut", "缩小", () => SetZoom(zoom.ScaleX * 0.8));
+        Seg(Ui.Sprite(BarIcon("minus")), 36, "PhotoZoomOut", L.T("缩小"), () => SetZoom(zoom.ScaleX * 0.8));
         Divider(false);
         readout = Ui.Text("100%", Pixel.Ink, wrap: false);
         readout.HorizontalAlignment = HorizontalAlignment.Center;
         readout.VerticalAlignment = VerticalAlignment.Center;
         AutomationProperties.SetAutomationId(readout, "PhotoZoom");
-        Seg(readout, 64, "PhotoZoomReset", "原始大小", () => SetZoom(1));
+        Seg(readout, 64, "PhotoZoomReset", L.T("原始大小"), () => SetZoom(1));
         Divider(false);
-        Seg(Ui.Sprite(BarIcon("plus")), 36, "PhotoZoomIn", "放大", () => SetZoom(zoom.ScaleX * 1.25));
+        Seg(Ui.Sprite(BarIcon("plus")), 36, "PhotoZoomIn", L.T("放大"), () => SetZoom(zoom.ScaleX * 1.25));
         Divider(true);
-        Seg(Ui.Sprite(BarIcon("fit")), 40, "PhotoFit", "适合窗口", () => SetZoom(FitZoom()));
+        Seg(Ui.Sprite(BarIcon("fit")), 40, "PhotoFit", L.T("适合窗口"), () => SetZoom(FitZoom()));
         Divider(false);
-        Seg(Ui.Sprite(BarIcon("actual")), 44, "PhotoActual", "原始大小 1:1", () => SetZoom(1));
+        Seg(Ui.Sprite(BarIcon("actual")), 44, "PhotoActual", L.T("原始大小 1:1"), () => SetZoom(1));
         DockPanel.SetDock(zoomGroup, Dock.Right);
         bar.Children.Add(zoomGroup);
 
         var titleBox = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        var title = Ui.Text(photo.Caption.Length > 0 ? photo.Caption : "图片", Pixel.Brush(0xFFE9C4), 24, wrap: false);
+        var title = Ui.Text(photo.Caption.Length > 0 ? photo.Caption : L.T("图片"), Pixel.Brush(0xFFE9C4), 24, wrap: false);
         title.TextTrimming = TextTrimming.CharacterEllipsis;
         titleBox.Children.Add(title);
         label = Ui.Text("", Pixel.Brush(0xB8AFC6), wrap: false);
@@ -460,8 +460,8 @@ public partial class MainWindow
         layout.Children.Add(bar);
 
         // 标记时图片下面的一行提示
-        const string ViewHint = "滚轮缩放   ·   放大后拖动查看   ·   Shift+滚轮 上下滚动";
-        const string MarkHint = "在图片上拖动来画   ·   滚轮缩放   ·   中键拖动查看   ·   Ctrl+Z 撤销一笔   ·   1-4 粗细   ·   Esc 退出";
+        string ViewHint = L.T("滚轮缩放   ·   放大后拖动查看   ·   Shift+滚轮 上下滚动");
+        string MarkHint = L.T("在图片上拖动来画   ·   滚轮缩放   ·   中键拖动查看   ·   Ctrl+Z 撤销一笔   ·   1-4 粗细   ·   Esc 退出");
         var hint = Ui.Text(ViewHint, Pixel.Brush(0xB8AFC6), wrap: false);
         hint.Margin = new Thickness(0, 8, 0, 0);
         hint.HorizontalAlignment = HorizontalAlignment.Center;
@@ -525,13 +525,13 @@ public partial class MainWindow
             AutomationProperties.SetItemStatus(b, on ? "selected" : "");
         }
 
-        Section("工具");
+        Section(L.T("工具"));
         var kindRow = new StackPanel { Orientation = Orientation.Horizontal };
         foreach (var (k, text, icon) in new[]
                  {
-                     (MarkKind.Circle, "圈", ToolIcon(MarkKind.Circle)),
-                     (MarkKind.Box, "框", ToolIcon(MarkKind.Box)),
-                     (MarkKind.Arrow, "箭头", ToolIcon(MarkKind.Arrow)),
+                     (MarkKind.Circle, L.T("圈"), ToolIcon(MarkKind.Circle)),
+                     (MarkKind.Box, L.T("框"), ToolIcon(MarkKind.Box)),
+                     (MarkKind.Arrow, L.T("箭头"), ToolIcon(MarkKind.Arrow)),
                  })
         {
             var face = new StackPanel { Width = 58, Margin = new Thickness(0, 4, 0, 2) };
@@ -549,19 +549,19 @@ public partial class MainWindow
         }
         tools.Children.Add(kindRow);
 
-        Section("颜色");
+        Section(L.T("颜色"));
         var colorGrid = new UniformGrid { Columns = 4, HorizontalAlignment = HorizontalAlignment.Left };
         foreach (var (c, name) in Annotator.Palette)
         {
             var chip = new Border { Width = 28, Height = 28, Background = new SolidColorBrush(c), BorderBrush = Pixel.Ink, BorderThickness = new Thickness(2) };
-            var b = Pick(chip, "MarkColor" + name, name + "色", () => { color = c; Highlight(); });
+            var b = Pick(chip, "MarkColor" + name, name + L.T("色"), () => { color = c; Highlight(); });
             b.Margin = new Thickness(0, 0, 4, 4);
             colorGrid.Children.Add(b);
             colorButtons[c] = b;
         }
         tools.Children.Add(colorGrid);
 
-        Section("粗细");
+        Section(L.T("粗细"));
         var widthRow = new StackPanel { Orientation = Orientation.Horizontal };
         foreach (var (w, name) in Annotator.Widths)
         {
@@ -578,29 +578,29 @@ public partial class MainWindow
         }
         tools.Children.Add(widthRow);
 
-        Section("当前画笔");
+        Section(L.T("当前画笔"));
         tools.Children.Add(new Border { Background = Pixel.Brush(0xF8F4EA), BorderBrush = Pixel.Ink, BorderThickness = new Thickness(2), Child = penPreview, HorizontalAlignment = HorizontalAlignment.Left });
 
         var edits = new UniformGrid { Columns = 2, Margin = new Thickness(0, 10, 0, 0) };
-        var undo = Ui.Btn("↶ 撤销", () => UndoMark(), id: "MarkUndo");
+        var undo = Ui.Btn(L.T("↶ 撤销"), () => UndoMark(), id: "MarkUndo");
         undo.Margin = new Thickness(0, 0, 4, 0);
-        AutomationProperties.SetName(undo, "撤销一笔");
+        AutomationProperties.SetName(undo, L.T("撤销一笔"));
         edits.Children.Add(undo);
-        var clear = Ui.Btn("清空", () => { annotator.Marks.Clear(); Redraw(); }, id: "MarkClear");
+        var clear = Ui.Btn(L.T("清空"), () => { annotator.Marks.Clear(); Redraw(); }, id: "MarkClear");
         clear.Margin = new Thickness(4, 0, 0, 0);
         edits.Children.Add(clear);
         actions.Children.Add(edits);
 
         actions.Children.Add(new Border { Height = 2, Background = Pixel.Brush(0xD8C8A4), Margin = new Thickness(0, 10, 0, 10) });
-        var saveMarks = Ui.Btn("另存一张", () =>
+        var saveMarks = Ui.Btn(L.T("另存一张"), () =>
         {
-            if (annotator.Marks.Count == 0) { Toast("还没画标记"); return; }
+            if (annotator.Marks.Count == 0) { Toast(L.T("还没画标记")); return; }
             string name = PhotoStore.ImportBitmap(_store.Dir, annotator.Compose());
             marking = false;
             CloseOverlay();
             saved(name);
         }, Pixel.Brush(0xE8A84A), "MarkSave");
-        var cancelMarks = Ui.Btn("取消", () => exitMarking(), id: "MarkCancel");
+        var cancelMarks = Ui.Btn(L.T("取消"), () => exitMarking(), id: "MarkCancel");
         cancelMarks.Margin = new Thickness(0, 0, 4, 0);
         saveMarks.Margin = new Thickness(4, 0, 0, 0);
         var finish = new Grid();
@@ -610,7 +610,7 @@ public partial class MainWindow
         finish.Children.Add(cancelMarks);
         finish.Children.Add(saveMarks);
         actions.Children.Add(finish);
-        var saveTip = Ui.Text("另存成一张新图，原图不变。", Pixel.Muted);
+        var saveTip = Ui.Text(L.T("另存成一张新图，原图不变。"), Pixel.Muted);
         saveTip.Margin = new Thickness(0, 6, 0, 0);
         actions.Children.Add(saveTip);
 
@@ -643,7 +643,7 @@ public partial class MainWindow
             marking = true;
             surface.Visibility = Visibility.Visible;
             hint.Text = MarkHint;
-            markText.Text = "标记中";
+            markText.Text = L.T("标记中");
             mark.Background = Pixel.Brush(0xF7D154);
             Highlight();
             // 面板从左边一格一格滑出来
@@ -667,7 +667,7 @@ public partial class MainWindow
             Redraw();
             surface.Visibility = Visibility.Collapsed;
             hint.Text = ViewHint;
-            markText.Text = "标记";
+            markText.Text = L.T("标记");
             mark.Background = Pixel.Brush(0xE8A84A);
             var slide = new DoubleAnimationUsingKeyFrames();
             double[] steps = { 0, -40, -PanelWidth * 0.5, -PanelWidth };
@@ -723,7 +723,7 @@ public partial class MainWindow
         {
             value = Math.Clamp(value, 0.1, 8);
             zoom.ScaleX = zoom.ScaleY = value;
-            label.Text = $"{source.PixelWidth} × {source.PixelHeight} 像素";
+            label.Text = L.T($"{source.PixelWidth} × {source.PixelHeight} 像素");
             readout.Text = $"{Math.Round(value * 100)}%";
         }
         // 滚轮直接缩放，以鼠标所在的位置为中心（指着哪里就放大哪里）；Shift+滚轮照常上下滚动长图

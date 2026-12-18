@@ -47,7 +47,7 @@ public sealed class CaptureWindow : Window
         _boardName = boardName;
         _done = done;
 
-        Title = "截图";
+        Title = L.T("截图");
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
@@ -92,7 +92,7 @@ public sealed class CaptureWindow : Window
         hint.Children.Add(new PixelFrame { Fill = Pixel.Brush(0x8F5F37), ShadowDepth = 3, Speckle = true });
         hint.Children.Add(new TextBlock
         {
-            Text = $"拖动框选要贴到「{boardName}」的区域   ·   右键重选   ·   Esc 取消",
+            Text = L.T($"拖动框选要贴到「{boardName}」的区域   ·   右键重选   ·   Esc 取消"),
             Foreground = Pixel.Brush(0xFFE9C4),
             Margin = new Thickness(18, 10, 22, 14),
         });
@@ -113,7 +113,7 @@ public sealed class CaptureWindow : Window
         var panelBody = new StackPanel { Margin = new Thickness(14, 12, 18, 14) };
         _panel.Children.Add(panelBody);
         var inputHost = new Grid();
-        _captionHint = new TextBlock { Text = "写一句说明（可以不写）", Foreground = Pixel.Muted, IsHitTestVisible = false, Margin = new Thickness(2, 0, 0, 0) };
+        _captionHint = new TextBlock { Text = L.T("写一句说明（可以不写）"), Foreground = Pixel.Muted, IsHitTestVisible = false, Margin = new Thickness(2, 0, 0, 0) };
         _caption = new TextBox { Style = Ui.Style("PixelInput"), AcceptsReturn = false, TextWrapping = TextWrapping.NoWrap };
         AutomationProperties.SetAutomationId(_caption, "CaptureCaption");
         _caption.TextChanged += (_, _) => _captionHint.Visibility = _caption.Text.Length == 0 ? Visibility.Visible : Visibility.Hidden;
@@ -121,10 +121,10 @@ public sealed class CaptureWindow : Window
         inputHost.Children.Add(_caption);
         panelBody.Children.Add(inputHost);
         var row = new DockPanel { Margin = new Thickness(0, 10, 0, 0), LastChildFill = false };
-        var pin = Ui.Btn($"钉到「{Shorten(boardName, 8)}」  Enter", Finish, Pixel.Brush(0xE8A84A), "CapturePin");
+        var pin = Ui.Btn(L.T($"钉到「{Shorten(boardName, 8)}」  Enter"), Finish, Pixel.Brush(0xE8A84A), "CapturePin");
         DockPanel.SetDock(pin, Dock.Right);
         row.Children.Add(pin);
-        var redo = Ui.Btn("重选", ResetSelection, id: "CaptureRedo");
+        var redo = Ui.Btn(L.T("重选"), ResetSelection, id: "CaptureRedo");
         DockPanel.SetDock(redo, Dock.Left);
         row.Children.Add(redo);
         panelBody.Children.Add(row);
@@ -310,7 +310,7 @@ public sealed class CaptureWindow : Window
         // 面板上闪一下“钉好了”再关
         _panel.Children.Clear();
         _panel.Children.Add(new PixelFrame { Fill = Pixel.Brush(0xB9E3A0), ShadowDepth = 3 });
-        _panel.Children.Add(new TextBlock { Text = $"钉到「{Shorten(_boardName, 10)}」了", Margin = new Thickness(16, 12, 20, 16) });
+        _panel.Children.Add(new TextBlock { Text = L.T($"钉到「{Shorten(_boardName, 10)}」了"), Margin = new Thickness(16, 12, 20, 16) });
         _done(crop, caption);
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
         timer.Tick += (_, _) => { timer.Stop(); Close(); };

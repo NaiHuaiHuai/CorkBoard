@@ -110,7 +110,7 @@ public partial class MainWindow
         front.Children.Add(plateLayer);
         _drawerHandle.Content = front;
         AutomationProperties.SetAutomationId(_drawerHandle, "Drawer");
-        AutomationProperties.SetName(_drawerHandle, "抽屉");
+        AutomationProperties.SetName(_drawerHandle, L.T("抽屉"));
         _drawerHandle.Click += (_, _) => ToggleDrawer();
         DrawerBox.Children.Add(_drawerHandle);
 
@@ -216,7 +216,7 @@ public partial class MainWindow
     {
         if (wasDone || !sheet.AllDone()) return;
         if (!_drawerOpen) Shake(TranslateTransform.XProperty, new double[] { 4, 0, 4, 0, 2, 0 }, 60);
-        Toast($"「{Shorten(sheet.Title, 12)}」都完成了，拖到左边的抽屉上就能收起来");
+        Toast(L.T($"「{Shorten(sheet.Title, 12)}」都完成了，拖到左边的抽屉上就能收起来"));
     }
 
     // ---------- 拉开、推回 ----------
@@ -279,11 +279,11 @@ public partial class MainWindow
                 VerticalAlignment = VerticalAlignment.Center,
                 LayoutTransform = new ScaleTransform(1 / FixtureScale, 1 / FixtureScale),
             };
-            var head = Ui.Text("抽屉是空的。", Pixel.Brush(0xFFE9C4), 24, wrap: false);
+            var head = Ui.Text(L.T("抽屉是空的。"), Pixel.Brush(0xFFE9C4), 24, wrap: false);
             head.HorizontalAlignment = HorizontalAlignment.Center;
             head.Margin = new Thickness(0, 0, 0, 10);
             empty.Children.Add(head);
-            var tip = Ui.Text("做完的清单拖到左边这个抽屉上，\n或者右键清单选「收进抽屉」，板面就清爽了。", Pixel.Brush(0xD9C3A0));
+            var tip = Ui.Text(L.T("做完的清单拖到左边这个抽屉上，\n或者右键清单选「收进抽屉」，板面就清爽了。"), Pixel.Brush(0xD9C3A0));
             tip.TextAlignment = TextAlignment.Center;
             tip.HorizontalAlignment = HorizontalAlignment.Center;
             empty.Children.Add(tip);
@@ -392,25 +392,25 @@ public partial class MainWindow
         body.Children.Add(name);
         int done = sheet.Items.Count(i => i.State != ItemState.Open);
         var info = new DockPanel { Margin = new Thickness(0, 6, 0, 10), LastChildFill = false };
-        var count = Ui.Text($"{done}/{sheet.Items.Count} 完成", done == sheet.Items.Count && done > 0 ? Pixel.Green : Pixel.Muted, wrap: false);
+        var count = Ui.Text(L.T($"{done}/{sheet.Items.Count} 完成"), done == sheet.Items.Count && done > 0 ? Pixel.Green : Pixel.Muted, wrap: false);
         DockPanel.SetDock(count, Dock.Left);
         info.Children.Add(count);
-        var date = Ui.Text($"收于 {sheet.StoredAt:MM-dd}", Pixel.Muted, wrap: false);
+        var date = Ui.Text(L.T($"收于 {sheet.StoredAt:MM-dd}"), Pixel.Muted, wrap: false);
         DockPanel.SetDock(date, Dock.Right);
         info.Children.Add(date);
         body.Children.Add(info);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-        buttons.Children.Add(Ui.Btn("拿出来", () => CloseDrawer(() => TakeOut(sheet)), Accent, $"DrawerTake{index}"));
-        var remove = Ui.Btn("删除", () =>
+        buttons.Children.Add(Ui.Btn(L.T("拿出来"), () => CloseDrawer(() => TakeOut(sheet)), Accent, $"DrawerTake{index}"));
+        var remove = Ui.Btn(L.T("删除"), () =>
         {
-            ShowConfirm("把这张清单彻底删掉？", $"「{Shorten(sheet.Title, 30)}」删除后不能撤销（每天的自动备份里还有）。", "删除", () =>
+            ShowConfirm(L.T("把这张清单彻底删掉？"), L.T($"「{Shorten(sheet.Title, 30)}」删除后不能撤销（每天的自动备份里还有）。"), L.T("删除"), () =>
             {
                 DrawerSheets.Remove(sheet);
                 if (DrawerSheets.Count == 0) Data.Drawer = null;
                 Save();
                 RefreshDrawer();
-                Toast("删掉了");
+                Toast(L.T("删掉了"));
             }, () => { });
         }, id: $"DrawerDelete{index}");
         remove.Margin = new Thickness(8, 0, 0, 0);
@@ -430,7 +430,7 @@ public partial class MainWindow
         Save();
         Rebuild();
         RevealWhere<SheetView>(v => v.Sheet.Id == sheet.Id);
-        Toast($"「{Shorten(sheet.Title, 12)}」拿回板上了");
+        Toast(L.T($"「{Shorten(sheet.Title, 12)}」拿回板上了"));
     }
 
     // ---------- 拖清单进抽屉 ----------
@@ -551,8 +551,8 @@ public partial class MainWindow
         if (_drawerMove.X >= ClosedX + ReceiveOut * FixtureScale - 1 && _drawerMove.X < -1) Fly();
         else SlideDrawer(ClosedX + ReceiveOut * FixtureScale, Fly);
 
-        string what = sheets.Count == 1 ? $"「{Shorten(sheets[0].Title, 12)}」" : $"{sheets.Count} 张清单";
-        Toast($"{what}收进抽屉了", () =>
+        string what = sheets.Count == 1 ? L.T($"「{Shorten(sheets[0].Title, 12)}」") : L.T($"{sheets.Count} 张清单");
+        Toast(L.T($"{what}收进抽屉了"), () =>
         {
             for (int i = sheets.Count - 1; i >= 0; i--)
             {
@@ -563,7 +563,7 @@ public partial class MainWindow
             if (DrawerSheets.Count == 0) Data.Drawer = null;
             Save();
             Rebuild();
-            Toast("拿回板上了");
+            Toast(L.T("拿回板上了"));
         });
     }
 }

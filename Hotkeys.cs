@@ -29,6 +29,9 @@ public static class Hotkeys
         return (mods & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) != 0;
     }
 
+    /// <summary>放进句子里的快捷键：加上不可见的连字符，换行时不会把 Ctrl 和 +Enter 拆开。</summary>
+    public static string Inline(string label) => label.Replace("+", "\u2060+\u2060");
+
     public static string Label(ModifierKeys mods, Key key)
     {
         var parts = new List<string>();

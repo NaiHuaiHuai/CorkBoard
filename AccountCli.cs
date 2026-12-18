@@ -228,7 +228,7 @@ public static class AccountCli
                 break;
             case "tool_call":
                 string name = Str(root, "toolName");
-                if (name != "todo_write") state.Violation = name.Length > 0 ? name : "未知工具";
+                if (name != "todo_write") state.Violation = name.Length > 0 ? name : L.T("未知工具");
                 break;
         }
     };
@@ -241,7 +241,7 @@ public static class AccountCli
         var psi = BaseStartInfo(exe, args, work);
         using var process = new Process { StartInfo = psi };
         try { process.Start(); }
-        catch (System.ComponentModel.Win32Exception ex) { throw new AiException($"无法启动 {name} 的命令行工具：{ex.Message}", needsSetup: true); }
+        catch (System.ComponentModel.Win32Exception ex) { throw new AiException(L.T($"无法启动 {name} 的命令行工具：{ex.Message}"), needsSetup: true); }
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         timeout.CancelAfter(RunTimeout);
@@ -280,19 +280,19 @@ public static class AccountCli
         cancel.ThrowIfCancellationRequested();
         // 优先判断：出现过白名单外的工具，无论有没有回答都不能用
         if (state.Violation is not null)
-            throw new AiException($"{name} 试图使用工具“{state.Violation}”，软木板已立即停止并丢弃了这次结果。可能是工具更新后改变了行为，或者你给它单独配置过 MCP 服务。可以改用 API Key。");
-        if (timeout.IsCancellationRequested) throw new AiException($"{name} 超过 5 分钟没有返回，已停止");
+            throw new AiException(L.T($"{name} 试图使用工具“{state.Violation}”，软木板已立即停止并丢弃了这次结果。可能是工具更新后改变了行为，或者你给它单独配置过 MCP 服务。可以改用 API Key。"));
+        if (timeout.IsCancellationRequested) throw new AiException(L.T($"{name} 超过 5 分钟没有返回，已停止"));
 
         string detail = (state.Error ?? "") + "\n" + error;
         if (IsLoginProblem(detail))
-            throw new AiException($"{name} 的账号还没有登录，或者登录已过期。", notLoggedIn: true);
+            throw new AiException(L.T($"{name} 的账号还没有登录，或者登录已过期。"), notLoggedIn: true);
 
         string text = state.Text.ToString().Trim();
         if (text.Length == 0)
         {
             string shown = (state.Error ?? error).Trim();
             if (shown.Length > 300) shown = shown[..300] + "…";
-            throw new AiException(shown.Length > 0 ? $"{name} 没有返回内容：{shown}" : $"{name} 没有返回内容，请再试一次。");
+            throw new AiException(shown.Length > 0 ? L.T($"{name} 没有返回内容：{shown}") : L.T($"{name} 没有返回内容，请再试一次。"));
         }
         return text;
     }

@@ -17,13 +17,13 @@ public partial class MainWindow
 
     private static string KindLabel(HitKind kind) => kind switch
     {
-        HitKind.Note => "便签",
-        HitKind.Sheet => "清单",
-        HitKind.Item => "清单条目",
-        HitKind.Clip => "夹子",
-        HitKind.Page => "夹子里",
-        HitKind.Photo => "图片",
-        _ => "抽屉里",
+        HitKind.Note => L.T("便签"),
+        HitKind.Sheet => L.T("清单"),
+        HitKind.Item => L.T("清单条目"),
+        HitKind.Clip => L.T("夹子"),
+        HitKind.Page => L.T("夹子里"),
+        HitKind.Photo => L.T("图片"),
+        _ => L.T("抽屉里"),
     };
 
     private List<SearchHit> Find(string query)
@@ -43,22 +43,22 @@ public partial class MainWindow
             foreach (var note in data.Inbox.Where(n => Has(n.Text))) Add(HitKind.Note, note.Id, note.Text);
             foreach (var sheet in data.Sheets)
             {
-                if (Has(sheet.Title)) Add(HitKind.Sheet, sheet.Id, sheet.Title, $"{sheet.Items.Count} 条");
+                if (Has(sheet.Title)) Add(HitKind.Sheet, sheet.Id, sheet.Title, L.T($"{sheet.Items.Count} 条"));
                 foreach (var item in sheet.Items.Where(i => Has(i.Text) || Has(i.Detail) || Has(i.Code)))
-                    Add(HitKind.Item, sheet.Id, item.Text, $"在「{sheet.Title}」里");
+                    Add(HitKind.Item, sheet.Id, item.Text, L.T($"在「{sheet.Title}」里"));
             }
             foreach (var clip in data.Clips)
             {
-                if (Has(clip.Title)) Add(HitKind.Clip, clip.Id, clip.Title, $"{clip.Notes.Count} 张");
+                if (Has(clip.Title)) Add(HitKind.Clip, clip.Id, clip.Title, L.T($"{clip.Notes.Count} 张"));
                 for (int i = 0; i < clip.Notes.Count; i++)
                     if (Has(clip.Notes[i].Text))
-                        Add(HitKind.Page, clip.Id, clip.Notes[i].Text, $"「{clip.Title}」第 {i + 1} 页{(clip.Notes[i].Image is null ? "" : "（图片）")}", i);
+                        Add(HitKind.Page, clip.Id, clip.Notes[i].Text, L.T($"「{clip.Title}」第 {i + 1} 页{(clip.Notes[i].Image is null ? "" : L.T("（图片）"))}"), i);
             }
             foreach (var photo in (data.Photos ?? new()).Where(p => Has(p.Caption))) Add(HitKind.Photo, photo.Id, photo.Caption);
             foreach (var sheet in data.Drawer ?? new())
             {
                 if (Has(sheet.Title) || sheet.Items.Any(i => Has(i.Text) || Has(i.Detail)))
-                    Add(HitKind.Drawer, sheet.Id, sheet.Title, $"收于 {sheet.StoredAt:MM-dd}");
+                    Add(HitKind.Drawer, sheet.Id, sheet.Title, L.T($"收于 {sheet.StoredAt:MM-dd}"));
             }
             if (hits.Count >= 80) break;
         }
@@ -74,11 +74,11 @@ public partial class MainWindow
         close.Width = 40;
         close.Padding = new Thickness(0, 5, 0, 7);
         close.Margin = new Thickness(10, 0, 0, 0);
-        AutomationProperties.SetName(close, "关闭");
+        AutomationProperties.SetName(close, L.T("关闭"));
         DockPanel.SetDock(close, Dock.Right);
         head.Children.Add(close);
 
-        var hint = Ui.Text(_store.Index.Boards.Count > 1 ? "搜所有木板上的便签、清单、夹子、图片说明…" : "搜便签、清单、夹子、图片说明…", Pixel.Muted, wrap: false);
+        var hint = Ui.Text(_store.Index.Boards.Count > 1 ? L.T("搜所有木板上的便签、清单、夹子、图片说明…") : L.T("搜便签、清单、夹子、图片说明…"), Pixel.Muted, wrap: false);
         hint.IsHitTestVisible = false;
         hint.VerticalAlignment = VerticalAlignment.Center;
         hint.Margin = new Thickness(4, 0, 0, 0);
@@ -126,7 +126,7 @@ public partial class MainWindow
             hint.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Hidden;
             hits = Find(query);
             list.Children.Clear();
-            count.Text = query.Length == 0 ? "" : hits.Count == 0 ? "没找到" : hits.Count >= 80 ? "找到很多，只列出前 80 个" : $"找到 {hits.Count} 个";
+            count.Text = query.Length == 0 ? "" : hits.Count == 0 ? L.T("没找到") : hits.Count >= 80 ? L.T("找到很多，只列出前 80 个") : L.T($"找到 {hits.Count} 个");
             for (int i = 0; i < hits.Count; i++)
             {
                 var hit = hits[i];
@@ -141,7 +141,7 @@ public partial class MainWindow
                     Focusable = false,
                 };
                 AutomationProperties.SetAutomationId(row, $"SearchHit{i}");
-                AutomationProperties.SetName(row, $"{KindLabel(hit.Kind)}：{hit.Title}");
+                AutomationProperties.SetName(row, L.T($"{KindLabel(hit.Kind)}：{hit.Title}"));
                 // 按钮的内容默认居中，给定宽度让文字靠左排
                 var stack = new StackPanel { Width = 560 };
                 var title = Ui.Text(hit.Title.ReplaceLineEndings(" "), wrap: false);
@@ -149,7 +149,7 @@ public partial class MainWindow
                 stack.Children.Add(title);
                 var where = new List<string> { KindLabel(hit.Kind) };
                 if (hit.Detail.Length > 0) where.Add(hit.Detail);
-                if (_store.Index.Boards.Count > 1) where.Add($"木板「{hit.BoardName}」");
+                if (_store.Index.Boards.Count > 1) where.Add(L.T($"木板「{hit.BoardName}」"));
                 var sub = Ui.Text(string.Join(" · ", where), Pixel.Muted, wrap: false);
                 sub.TextTrimming = TextTrimming.CharacterEllipsis;
                 stack.Children.Add(sub);

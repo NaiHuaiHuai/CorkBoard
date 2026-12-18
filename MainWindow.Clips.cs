@@ -44,7 +44,7 @@ public partial class MainWindow
         _dropTarget = null;
         Save();
         Rebuild();
-        Toast($"夹到「{clip.Title}」了，现在共 {clip.Notes.Count} 张");
+        Toast(L.T($"夹到「{clip.Title}」了，现在共 {clip.Notes.Count} 张"));
     }
 
     /// <summary>相片拖到夹子上：变成夹子里的一页图片，说明和大小都记着，取下时原样还原。</summary>
@@ -63,7 +63,7 @@ public partial class MainWindow
         _dropTarget = null;
         Save();
         Rebuild();
-        Toast($"夹到「{clip.Title}」了，现在共 {clip.Notes.Count} 张");
+        Toast(L.T($"夹到「{clip.Title}」了，现在共 {clip.Notes.Count} 张"));
     }
 
     /// <summary>从夹子里取下一页。图片页变回相片，钉在夹子右边（几张一起取下时错开）。</summary>
@@ -100,8 +100,8 @@ public partial class MainWindow
     private void ShowNewClip()
     {
         var body = new StackPanel();
-        body.Children.Add(Heading("新夹子"));
-        body.Children.Add(Label("给它起个主题名，比如：联机 Bug"));
+        body.Children.Add(Heading(L.T("新夹子")));
+        body.Children.Add(Label(L.T("给它起个主题名，比如：联机 Bug")));
         var box = Ui.Input();
         box.AcceptsReturn = false;
         AutomationProperties.SetAutomationId(box, "ClipName");
@@ -110,20 +110,20 @@ public partial class MainWindow
         void Create()
         {
             string name = box.Text.Trim();
-            if (name.Length == 0) name = "未命名夹子";
+            if (name.Length == 0) name = L.T("未命名夹子");
             Data.Clips.Add(new Clip { Title = name, Color = Data.Clips.Count });
             Save();
             CloseOverlay();
             Rebuild();
-            Toast("夹子钉好了，把便签拖上去吧");
+            Toast(L.T("夹子钉好了，把便签拖上去吧"));
         }
         box.PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter) { Create(); e.Handled = true; }
         };
         body.Children.Add(ButtonRow(
-            Ui.Btn("取消", CloseOverlay, id: "ClipNameCancel"),
-            Ui.Btn("钉到板上", Create, Accent, "ClipNameOk")));
+            Ui.Btn(L.T("取消"), CloseOverlay, id: "ClipNameCancel"),
+            Ui.Btn(L.T("钉到板上"), Create, Accent, "ClipNameOk")));
         ShowOverlay(body, 460, CloseOverlay);
         FocusWhenShown(box);
     }
@@ -152,7 +152,7 @@ public partial class MainWindow
         close.Width = 40;
         close.Padding = new Thickness(0, 5, 0, 7);
         close.Margin = new Thickness(12, 0, 0, 0);
-        AutomationProperties.SetName(close, "关闭");
+        AutomationProperties.SetName(close, L.T("关闭"));
         DockPanel.SetDock(close, Dock.Right);
         header.Children.Add(close);
         titleBox = Ui.Input(clip.Title);
@@ -162,7 +162,7 @@ public partial class MainWindow
         titleBox.CaretBrush = WoodLight;
         titleBox.VerticalAlignment = VerticalAlignment.Center;
         AutomationProperties.SetAutomationId(titleBox, "ClipTitle");
-        AutomationProperties.SetName(titleBox, "夹子主题名");
+        AutomationProperties.SetName(titleBox, L.T("夹子主题名"));
         titleBox.PreviewKeyDown += (_, e) =>
         {
             if (e.Key != Key.Enter) return;
@@ -196,8 +196,8 @@ public partial class MainWindow
         nav.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         nav.ColumnDefinitions.Add(new ColumnDefinition());
         nav.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        prev = Ui.Btn("< 上一页", () => Flip(-1), id: "ClipPrev");
-        next = Ui.Btn("下一页 >", () => Flip(1), id: "ClipNext");
+        prev = Ui.Btn(L.T("< 上一页"), () => Flip(-1), id: "ClipPrev");
+        next = Ui.Btn(L.T("下一页 >"), () => Flip(1), id: "ClipNext");
         Grid.SetColumn(next, 2);
         pageLabel = Ui.Text("", WoodLight, wrap: false);
         pageLabel.HorizontalAlignment = HorizontalAlignment.Center;
@@ -212,16 +212,16 @@ public partial class MainWindow
         // 操作
         var actions = new DockPanel { Margin = new Thickness(0, 10, 0, 0), LastChildFill = false };
         pageActions = new StackPanel { Orientation = Orientation.Horizontal };
-        var edit = Ui.Btn("编辑", () => BeginEdit(), id: "ClipEdit");
-        var takeOff = Ui.Btn("取下这张", TakeOff, id: "ClipTakeOff");
-        var removePage = Ui.Btn("删除这张", DeletePage, id: "ClipDeletePage");
+        var edit = Ui.Btn(L.T("编辑"), () => BeginEdit(), id: "ClipEdit");
+        var takeOff = Ui.Btn(L.T("取下这张"), TakeOff, id: "ClipTakeOff");
+        var removePage = Ui.Btn(L.T("删除这张"), DeletePage, id: "ClipDeletePage");
         takeOff.Margin = removePage.Margin = new Thickness(8, 0, 0, 0);
         pageActions.Children.Add(edit);
         pageActions.Children.Add(takeOff);
         pageActions.Children.Add(removePage);
         DockPanel.SetDock(pageActions, Dock.Left);
         actions.Children.Add(pageActions);
-        var removeClip = Ui.Btn("拆掉夹子", DeleteClip, Pixel.Brush(0xE08A74), "ClipDelete");
+        var removeClip = Ui.Btn(L.T("拆掉夹子"), DeleteClip, Pixel.Brush(0xE08A74), "ClipDelete");
         DockPanel.SetDock(removeClip, Dock.Right);
         actions.Children.Add(removeClip);
         content.Children.Add(actions);
@@ -274,7 +274,7 @@ public partial class MainWindow
             if (total == 0)
             {
                 pageFrame.Fill = Pixel.Paper;
-                var empty = Ui.Text("这个夹子还是空的。\n回到板上，把便签或图片拖到夹子上就能夹住。", Pixel.Muted);
+                var empty = Ui.Text(L.T("这个夹子还是空的。\n回到板上，把便签或图片拖到夹子上就能夹住。"), Pixel.Muted);
                 empty.VerticalAlignment = VerticalAlignment.Center;
                 empty.HorizontalAlignment = HorizontalAlignment.Center;
                 empty.TextAlignment = TextAlignment.Center;
@@ -288,7 +288,7 @@ public partial class MainWindow
             {
                 var note = clip.Notes[index];
                 pageFrame.Fill = ClipView.PageFill(note);
-                var when = Ui.Text(note.CreatedAt.ToString("yyyy-MM-dd HH:mm"), Pixel.Muted, wrap: false);
+                var when = Ui.Text(L.Stamp(note.CreatedAt, year: true), Pixel.Muted, wrap: false);
                 DockPanel.SetDock(when, Dock.Bottom);
                 when.Margin = new Thickness(0, 8, 0, 0);
                 pageBody.Children.Add(when);
@@ -307,7 +307,7 @@ public partial class MainWindow
                 });
             }
 
-            pageLabel.Text = total == 0 ? "空" : $"第 {index + 1} 页 / 共 {total} 页";
+            pageLabel.Text = total == 0 ? L.T("空") : L.T($"第 {index + 1} 页 / 共 {total} 页");
             prev.Opacity = index > 0 ? 1 : 0.5;
             next.Opacity = index < total - 1 ? 1 : 0.5;
             nav.Visibility = total == 0 ? Visibility.Hidden : Visibility.Visible;
@@ -318,7 +318,7 @@ public partial class MainWindow
         void RenderPhotoPage(Note note, bool editing = false)
         {
             pageFrame.Fill = ClipView.PageFill(note);
-            var when = Ui.Text(note.CreatedAt.ToString("yyyy-MM-dd HH:mm"), Pixel.Muted, wrap: false);
+            var when = Ui.Text(L.Stamp(note.CreatedAt, year: true), Pixel.Muted, wrap: false);
             DockPanel.SetDock(when, Dock.Bottom);
             when.Margin = new Thickness(0, 6, 0, 0);
             pageBody.Children.Add(when);
@@ -335,7 +335,7 @@ public partial class MainWindow
             else
             {
                 bool empty = note.Text.Length == 0;
-                var text = Ui.Text(empty ? "没有说明（双击这里写）" : note.Text, empty ? Pixel.Muted : Pixel.Ink, wrap: false);
+                var text = Ui.Text(empty ? L.T("没有说明（双击这里写）") : note.Text, empty ? Pixel.Muted : Pixel.Ink, wrap: false);
                 text.TextTrimming = TextTrimming.CharacterEllipsis;
                 AutomationProperties.SetAutomationId(text, "ClipPageText");
                 text.MouseLeftButtonDown += (_, e) =>
@@ -352,13 +352,13 @@ public partial class MainWindow
             var source = PhotoStore.Load(path, 1200);
             if (source is null)
             {
-                pageBody.Children.Add(Ui.Text("图片文件丢失了", Pixel.Muted));
+                pageBody.Children.Add(Ui.Text(L.T("图片文件丢失了"), Pixel.Muted));
                 return;
             }
             var image = new Image { Source = source, Stretch = Stretch.Uniform, Cursor = Cursors.Hand };
             RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
             AutomationProperties.SetAutomationId(image, "ClipPageImage");
-            AutomationProperties.SetName(image, "图片，双击看大图");
+            AutomationProperties.SetName(image, L.T("图片，双击看大图"));
             int at = index;
             image.MouseLeftButtonDown += (_, e) =>
             {
@@ -372,7 +372,7 @@ public partial class MainWindow
                     Save();
                     Rebuild();
                     ShowClipViewer(clip, at + 1);
-                    Toast("标记好了，新图插在原图后面一页");
+                    Toast(L.T("标记好了，新图插在原图后面一页"));
                 });
             };
             pageBody.Children.Add(new Border
@@ -484,7 +484,7 @@ public partial class MainWindow
             Rebuild();
             Render();
             Keyboard.Focus(next);
-            Toast(photo ? "图片钉回板上了，在夹子右边" : "这张放回板上了");
+            Toast(photo ? L.T("图片钉回板上了，在夹子右边") : L.T("这张放回板上了"));
         }
 
         void DeletePage()
@@ -493,8 +493,8 @@ public partial class MainWindow
             if (clip.Notes.Count == 0) return;
             var note = clip.Notes[index];
             int at = index;
-            string what = note.Image is null ? Shorten(note.Text, 60) : note.Text.Length > 0 ? $"图片：{Shorten(note.Text, 50)}" : "一张图片";
-            ShowConfirm(note.Image is null ? "删除这张便签？" : "删除这张图片？", what, "删除", () =>
+            string what = note.Image is null ? Shorten(note.Text, 60) : note.Text.Length > 0 ? L.T($"图片：{Shorten(note.Text, 50)}") : L.T("一张图片");
+            ShowConfirm(note.Image is null ? L.T("删除这张便签？") : L.T("删除这张图片？"), what, L.T("删除"), () =>
             {
                 clip.Notes.Remove(note);
                 Save();
@@ -509,16 +509,16 @@ public partial class MainWindow
             CommitTitle();
             int at = index;
             string message = clip.Notes.Count == 0
-                ? "这个夹子是空的。"
-                : $"里面的 {clip.Notes.Count} 张不会删除，都会放回板上。";
-            ShowConfirm($"拆掉夹子「{clip.Title}」？", message, "拆掉", () =>
+                ? L.T("这个夹子是空的。")
+                : L.T($"里面的 {clip.Notes.Count} 张不会删除，都会放回板上。");
+            ShowConfirm(L.T($"拆掉夹子「{clip.Title}」？"), message, L.T("拆掉"), () =>
             {
                 int photos = 0;
                 foreach (var note in clip.Notes.ToList()) DetachNote(note, clip, note.Image is null ? 0 : photos++);
                 Data.Clips.Remove(clip);
                 Save();
                 Rebuild();
-                Toast("夹子拆掉了");
+                Toast(L.T("夹子拆掉了"));
             }, () => ShowClipViewer(clip, at));
         }
     }

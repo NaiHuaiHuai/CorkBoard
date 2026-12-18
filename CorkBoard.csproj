@@ -15,7 +15,9 @@
     <Product>软木板</Product>
     <AssemblyTitle>软木板</AssemblyTitle>
     <Description>像素风便签板：随手记，交给 Claude 整理</Description>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
+    <!-- 不在版本号后面自动接 git 提交编号，文件属性里显示干净的版本号 -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,8 +25,10 @@
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
     <Resource Include="Assets\FusionPixel.ttf" />
+    <Resource Include="Assets\FusionPixel-Latin.ttf" />
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\dispenser*.png" />
+    <Resource Include="Assets\lang\*.json" />
     <None Include="Assets\FusionPixel-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -32,7 +32,7 @@ public partial class MainWindow
         if (_rack is { IsOpen: true }) { _rack.IsOpen = false; return; }
 
         var list = new StackPanel();
-        var title = Ui.Text("我的木板", Pixel.Muted, wrap: false);
+        var title = Ui.Text(L.T("我的木板"), Pixel.Muted, wrap: false);
         title.Margin = new Thickness(2, 0, 0, 8);
         list.Children.Add(title);
 
@@ -56,7 +56,7 @@ public partial class MainWindow
             name.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(name, 1);
             line.Children.Add(name);
-            var count = Ui.Text(notes + sheets + clips == 0 ? "空" : $"{notes} 便签 · {sheets} 清单", Pixel.Muted, wrap: false);
+            var count = Ui.Text(notes + sheets + clips == 0 ? L.T("空") : L.T($"{notes} 便签 · {sheets} 清单"), Pixel.Muted, wrap: false);
             count.Margin = new Thickness(10, 0, 0, 0);
             count.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(count, 2);
@@ -71,19 +71,25 @@ public partial class MainWindow
 
             // 右键：改名、删除（原来那块板不能删）
             var menu = new ContextMenu { Style = Ui.Style("PixelMenu") };
-            menu.Items.Add(MenuEntry("改名", $"BoardRename{i}", () => { CloseRack(); RenameBoard(info); }));
+            menu.Items.Add(MenuEntry(L.T("改名"), $"BoardRename{i}", () => { CloseRack(); RenameBoard(info); }));
             if (id != Store.MainId)
-                menu.Items.Add(MenuEntry("删除", $"BoardDelete{i}", () => { CloseRack(); DeleteBoard(info); }));
+                menu.Items.Add(MenuEntry(L.T("删除"), $"BoardDelete{i}", () => { CloseRack(); DeleteBoard(info); }));
             row.ContextMenu = menu;
             list.Children.Add(row);
         }
 
-        var add = Ui.Btn("+ 新木板", () => { CloseRack(); NewBoard(); }, Pixel.Brush(0xC9D3DC), "BoardNew");
+        var add = Ui.Btn(L.T("+ 新木板"), () => { CloseRack(); NewBoard(); }, Pixel.Brush(0xC9D3DC), "BoardNew");
         add.HorizontalAlignment = HorizontalAlignment.Left;
         add.Margin = new Thickness(0, 6, 0, 0);
         list.Children.Add(add);
-        var hint = Ui.Text("右键木板可以改名或删除，Ctrl+Tab 快速切换", Pixel.Muted, wrap: false);
+        var hint = Ui.Text(L.T("右键木板可以改名或删除，Ctrl+Tab 快速切换"), Pixel.Muted, wrap: false);
         hint.Margin = new Thickness(2, 10, 0, 0);
+        if (L.IsEnglish)
+        {
+            // 英文提示比中文长，折成两行，菜单宽度跟木板列表一致
+            hint.TextWrapping = TextWrapping.Wrap;
+            hint.MaxWidth = 320;
+        }
         list.Children.Add(hint);
 
         var panel = new Grid
@@ -165,39 +171,39 @@ public partial class MainWindow
             if (e.Key == Key.Enter) { Ok(); e.Handled = true; }
         };
         body.Children.Add(ButtonRow(
-            Ui.Btn("取消", CloseOverlay, id: "BoardNameCancel"),
+            Ui.Btn(L.T("取消"), CloseOverlay, id: "BoardNameCancel"),
             Ui.Btn(okText, Ok, Accent, "BoardNameOk")));
         ShowOverlay(body, 460, CloseOverlay);
         FocusWhenShown(box, selectAll: true);
     }
 
     private void NewBoard() => ShowBoardNameDialog(
-        "钉一块新木板", "给它起个名字，比如：生活琐事、读书笔记", "", "钉上墙", name =>
+        L.T("钉一块新木板"), L.T("给它起个名字，比如：生活琐事、读书笔记"), "", L.T("钉上墙"), name =>
         {
             var info = _store.Create(name);
             SwitchTo(info.Id);
         });
 
     private void RenameBoard(BoardInfo info) => ShowBoardNameDialog(
-        "给木板改名", "新名字", info.Name, "改好了", name =>
+        L.T("给木板改名"), L.T("新名字"), info.Name, L.T("改好了"), name =>
         {
             _store.Rename(info.Id, name);
             UpdateChrome();
-            Toast($"改名为「{Shorten(name, 12)}」");
+            Toast(L.T($"改名为「{Shorten(name, 12)}」"));
         });
 
     private void DeleteBoard(BoardInfo info)
     {
         var (notes, sheets, clips) = _store.Counts(info);
         string what = notes + sheets + clips == 0
-            ? "这块木板是空的。"
-            : $"上面的 {notes} 张便签、{sheets} 张清单和 {clips} 个夹子会一起拿走。";
-        ShowConfirm($"拆下木板「{info.Name}」？", $"{what}软件里没法撤销，但数据文件会改名保留在数据目录，需要时还能找回。", "拆下", () =>
+            ? L.T("这块木板是空的。")
+            : L.T($"上面的 {notes} 张便签、{sheets} 张清单和 {clips} 个夹子会一起拿走。");
+        ShowConfirm(L.T($"拆下木板「{info.Name}」？"), L.T($"{what}软件里没法撤销，但数据文件会改名保留在数据目录，需要时还能找回。"), L.T("拆下"), () =>
         {
             if (info.Id == _store.Index.CurrentId) SwitchTo(Store.MainId);
             _store.Delete(info.Id);
             UpdateChrome();
-            Toast($"木板「{Shorten(info.Name, 12)}」拆下来了");
+            Toast(L.T($"木板「{Shorten(info.Name, 12)}」拆下来了"));
         });
     }
 
