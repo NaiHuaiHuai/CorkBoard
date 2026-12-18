@@ -1,0 +1,138 @@
+<Window x:Class="CorkBoard.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:CorkBoard"
+        Title="软木板" Icon="Assets/app.ico" Width="1240" Height="780" MinWidth="1000" MinHeight="660"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
+        Background="#3B2415"
+        FontFamily="{StaticResource PixelFont}" FontSize="16"
+        Foreground="{StaticResource InkBrush}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="Aliased"
+        TextOptions.TextHintingMode="Fixed">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+  </WindowChrome.WindowChrome>
+
+  <Grid x:Name="Root">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <!-- 顶部木条：标题、按钮，也是拖动窗口的地方 -->
+    <Border x:Name="TopRail" Height="60" Padding="16,0,12,0">
+      <DockPanel VerticalAlignment="Center" LastChildFill="False">
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" Margin="0,0,20,0">
+          <Image x:Name="LogoImage" Width="36" Height="36" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+          <!-- 当前木板的挂牌：点一下展开所有木板 -->
+          <Button x:Name="BoardButton" Style="{StaticResource BareBtn}" Padding="0" VerticalAlignment="Center"
+                  AutomationProperties.AutomationId="BoardSwitcher" AutomationProperties.Name="切换木板">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock x:Name="BoardName" Text="软木板" FontSize="24" Foreground="#FFE9C4" VerticalAlignment="Center"
+                         MaxWidth="240" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="▾" FontSize="16" Foreground="#E8C99A" VerticalAlignment="Center" Margin="6,2,0,0" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <Button x:Name="NewNoteButton" DockPanel.Dock="Left" Style="{StaticResource PixelBtn}" Background="#F7E27A"
+                Content="+ 新便签" Margin="0,0,8,0" AutomationProperties.AutomationId="NewNote" />
+        <Button x:Name="NewClipButton" DockPanel.Dock="Left" Style="{StaticResource PixelBtn}" Background="#C9D3DC"
+                Content="+ 夹子" Margin="0,0,8,0" AutomationProperties.AutomationId="NewClip" />
+        <Button x:Name="OrganizeButton" DockPanel.Dock="Left" Style="{StaticResource PixelBtn}" Background="#E8A84A"
+                Content="交给 Claude" Margin="0,0,8,0" AutomationProperties.AutomationId="Organize" />
+        <Button x:Name="UndoButton" DockPanel.Dock="Left" Style="{StaticResource PixelBtn}"
+                Content="撤销整理" Margin="0,0,8,0" AutomationProperties.AutomationId="UndoOrganize" />
+        <Button x:Name="TidyButton" DockPanel.Dock="Left" Style="{StaticResource PixelBtn}"
+                Content="摆整齐" Margin="0,0,8,0" AutomationProperties.AutomationId="Tidy" />
+
+        <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource PixelBtn}" Background="#E08A74" Width="40"
+                Padding="0,5,0,7" Content="×" AutomationProperties.Name="收到托盘" AutomationProperties.AutomationId="CloseToTray" />
+        <Button x:Name="MaxButton" DockPanel.Dock="Right" Style="{StaticResource PixelBtn}" Width="40" Margin="0,0,6,0"
+                Padding="0,5,0,7" Content="□" AutomationProperties.Name="最大化" />
+        <Button x:Name="MinButton" DockPanel.Dock="Right" Style="{StaticResource PixelBtn}" Width="40" Margin="0,0,6,0"
+                Padding="0,5,0,7" Content="-" AutomationProperties.Name="最小化" />
+        <Button x:Name="SettingsButton" DockPanel.Dock="Right" Style="{StaticResource PixelBtn}" Margin="0,0,12,0"
+                Content="设置" AutomationProperties.AutomationId="Settings" />
+        <Button x:Name="MaterialButton" DockPanel.Dock="Right" Style="{StaticResource PixelBtn}" Margin="0,0,8,0"
+                Content="软木" AutomationProperties.AutomationId="Material" />
+      </DockPanel>
+    </Border>
+
+    <!-- 木框 + 板面 -->
+    <Border x:Name="Frame" Grid.Row="1" Padding="16,0,16,16">
+      <Border BorderBrush="#2A1608" BorderThickness="4">
+        <Grid ClipToBounds="True">
+          <Grid x:Name="BoardHost">
+            <Grid.RenderTransform>
+              <TranslateTransform />
+            </Grid.RenderTransform>
+          <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <ScrollViewer.Resources>
+              <!-- 两条滚动条相交处的小方块，默认是系统白色 -->
+              <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#2A1608" />
+            </ScrollViewer.Resources>
+            <Canvas x:Name="BoardCanvas" />
+          </ScrollViewer>
+          <Grid x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+            <local:PixelFrame Fill="#F7E27A" ShadowDepth="3" DogEar="6" Band="6" Speckle="True" />
+            <StackPanel Margin="28,24,34,28">
+              <TextBlock Text="板子还是空的" FontSize="24" HorizontalAlignment="Center" Margin="0,0,0,8" />
+              <TextBlock x:Name="EmptyHintLine" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Grid>
+          </Grid>
+          <!-- 左侧边框里的抽屉（俯视角），关着时只露出前板和拉手；内容在代码里搭 -->
+          <Grid x:Name="DrawerBox" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,26" />
+          <!-- 切换木板时：旧板的截图从这里滑走 -->
+          <Image x:Name="SwitchShot" Visibility="Collapsed" IsHitTestVisible="False" Stretch="Fill"
+                 HorizontalAlignment="Left" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="NearestNeighbor">
+            <Image.RenderTransform>
+              <TranslateTransform />
+            </Image.RenderTransform>
+          </Image>
+          <!-- 切换后从上方掉下来的板名木牌 -->
+          <Grid x:Name="BoardSign" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,18,0,0"
+                Visibility="Collapsed" IsHitTestVisible="False">
+            <Grid.RenderTransform>
+              <TranslateTransform />
+            </Grid.RenderTransform>
+            <local:PixelFrame x:Name="BoardSignFrame" Fill="#8F5F37" ShadowDepth="3" Speckle="True" />
+            <Image x:Name="BoardSignPin" Width="18" Height="16" HorizontalAlignment="Center" VerticalAlignment="Top"
+                   Margin="0,2,6,0" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+            <TextBlock x:Name="BoardSignText" FontSize="24" Foreground="#FFE9C4" Margin="30,22,36,18"
+                       AutomationProperties.AutomationId="BoardSign" />
+          </Grid>
+          <!-- 提示条 -->
+          <Grid x:Name="ToastBox" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" Visibility="Collapsed" IsHitTestVisible="False">
+            <local:PixelFrame Fill="#FFF3C4" ShadowDepth="2" />
+            <StackPanel Orientation="Horizontal" Margin="16,6,18,10">
+              <TextBlock x:Name="ToastText" VerticalAlignment="Center" AutomationProperties.AutomationId="Toast" />
+              <Button x:Name="ToastUndo" Style="{StaticResource PixelBtn}" Background="#E8A84A" Content="撤销"
+                      Padding="10,3,12,5" Margin="12,0,0,0" Visibility="Collapsed" AutomationProperties.AutomationId="ToastUndo" />
+            </StackPanel>
+          </Grid>
+        </Grid>
+      </Border>
+    </Border>
+
+    <!-- 右侧边栏里的胶带座：先是木头里挖出来的凹槽，再放胶带座（俯视、竖放） -->
+    <Border x:Name="DispenserTray" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+            Background="#4A2A14" BorderBrush="#2A1608" BorderThickness="2" IsHitTestVisible="False">
+      <Border BorderBrush="#33190A" BorderThickness="3,3,0,0" />
+    </Border>
+    <Image x:Name="Dispenser" Grid.Row="1" Width="56" Height="112" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+           Cursor="Hand" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor"
+           AutomationProperties.AutomationId="TapeDispenser" AutomationProperties.Name="胶带座" />
+    <!-- 拉出来的胶带画在这一层：盖住整个窗口下半部分，胶带才能从边栏连续拉到板面上 -->
+    <Canvas x:Name="TapeLayer" Grid.Row="1" IsHitTestVisible="False" />
+
+    <!-- 整理、设置、确认都在这层，不开新窗口 -->
+    <Grid x:Name="Overlay" Grid.RowSpan="2" Visibility="Collapsed">
+      <ContentControl x:Name="OverlayContent" HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" />
+    </Grid>
+
+    <!-- 新手教程：压暗整个窗口，聚光灯圈出要讲的按钮，旁边一张讲解便签（内容在代码里搭） -->
+    <Canvas x:Name="TutorialLayer" Grid.RowSpan="2" Visibility="Collapsed" Background="Transparent" />
+  </Grid>
+</Window>

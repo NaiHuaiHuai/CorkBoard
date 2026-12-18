@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- 只用 WinForms 的 NotifyIcon 做托盘图标 -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>CorkBoard</AssemblyName>
+    <RootNamespace>CorkBoard</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Product>软木板</Product>
+    <AssemblyTitle>软木板</AssemblyTitle>
+    <Description>像素风便签板：随手记，交给 Claude 整理</Description>
+    <Version>1.1.1</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 避免 WinForms 的 Application、MessageBox 等和 WPF 重名 -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Resource Include="Assets\FusionPixel.ttf" />
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\dispenser*.png" />
+    <None Include="Assets\FusionPixel-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

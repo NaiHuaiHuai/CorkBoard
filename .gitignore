@@ -1,0 +1,21 @@
+# 编译输出（体积大、可以随时重新生成，不上传）
+bin/
+obj/
+dist/
+
+# 编辑器和系统生成的文件
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+
+# Python 生成图片脚本时的缓存
+__pycache__/
+
+# 以防万一：软件的数据和密钥不在这个目录里，但绝不能误传
+keys.dat
+board*.json
+boards.json
