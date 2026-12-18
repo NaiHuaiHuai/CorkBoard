@@ -207,7 +207,7 @@ public static class Pixel
         var px = new uint[w * h];
         void P(int x, int y, uint c) { if (x >= 0 && x < w && y >= 0 && y < h) px[y * w + x] = c; }
         void R(int x, int y, int rw, int rh, uint c) { for (int j = y; j < y + rh; j++) for (int i = x; i < x + rw; i++) P(i, j, c); }
-        const uint outline = 0xFF2B1B10, brassDark = 0xFF8A6A1E, plate = 0xFFE9D9A8;
+        const uint outline = 0xFF2B1B10, brassDark = 0xFF8A6A1E;
         uint wood = lit ? 0xFFD9A066 : 0xFFC48A50, woodLight = lit ? 0xFFF0C080 : 0xFFDDA468, woodDark = 0xFF8E5C32, grain = 0xFFA87443;
         uint brass = lit ? 0xFFFFD45A : 0xFFE3B341, brassLight = 0xFFFFF0B0;
 
