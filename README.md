@@ -112,15 +112,30 @@ Notes, clips and lists work without any AI; only sorting needs one, picked in Se
 
 需要 / Requires [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
 
+源码都在 `src` 文件夹里，按功能分组 / All source code lives in `src`, grouped by feature:
+
+| 文件夹 / Folder | 内容 / Contents |
+|---|---|
+| `src/Board` | 板面、便签、清单、夹子、抽屉、胶带、新手教程 / board, notes, lists, clips, drawer, tape, tour |
+| `src/Photos` | 贴图、看图、标记、截图 / photos, viewer, mark-up, screen capture |
+| `src/AI` | 各家 AI 的接入和整理 / AI providers and sorting |
+| `src/Settings` | 快捷键、备份、语言 / shortcuts, backups, language |
+| `src/Assets` | 字体、图标、像素图、语言包 / fonts, icons, pixel art, language files |
+
+在仓库根目录运行 / From the repository root:
+
 ```powershell
-dotnet build -c Release
-dotnet run
+dotnet run --project src
 ```
 
-打包成单个 exe / Publish a single exe:
+打包成单个 exe 和压缩包 / Publish a single exe and the zip:
 
 ```powershell
-dotnet publish -p:PublishProfile=Share
+dotnet publish src -p:PublishProfile=Share
+```
+
+```powershell
+.\package.ps1 -Version 1.2.0
 ```
 
 ## 用到的开源资源 / Credits

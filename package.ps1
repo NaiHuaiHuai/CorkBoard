@@ -11,7 +11,8 @@ if ($stage -eq $dist -or -not $stage.StartsWith($dist + '\')) { throw "bad stagi
 
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Force $stage | Out-Null
-Copy-Item $exe, (Join-Path $root 'Assets\FusionPixel-LICENSE.txt'), (Join-Path $root 'Assets\README.txt'), (Join-Path $root 'Assets\README.en.txt') $stage
+$assets = Join-Path $root 'src\Assets'
+Copy-Item $exe, (Join-Path $assets 'FusionPixel-LICENSE.txt'), (Join-Path $assets 'README.txt'), (Join-Path $assets 'README.en.txt') $stage
 
 $zip = Join-Path $dist "$name-win-x64.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }

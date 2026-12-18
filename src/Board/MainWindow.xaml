@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:CorkBoard"
-        Title="{local:Tr Text='软木板'}" Icon="Assets/app.ico" Width="1240" Height="780" MinWidth="1000" MinHeight="660"
+        Title="{local:Tr Text='软木板'}" Icon="/Assets/app.ico" Width="1240" Height="780" MinWidth="1000" MinHeight="660"
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
         Background="#3B2415"
         FontFamily="{DynamicResource PixelFont}" FontSize="16"
