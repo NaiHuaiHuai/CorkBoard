@@ -99,6 +99,7 @@ public partial class MainWindow
     {
         var view = new SheetView(sheet, this);
         Place(view, sheet.X, sheet.Y);
+        BindNodeLinks(view, view);
         view.SizeChanged += (_, _) => PositionTapes();
         // 右键菜单：粘着胶带时多一项“撕下胶带”
         if (view.ContextMenu is { } menu)
@@ -141,10 +142,11 @@ public partial class MainWindow
                 double dx = Canvas.GetLeft(view) - startX, dy = Canvas.GetTop(view) - startY;
                 foreach (var (member, x, y) in followers)
                 {
-                    Canvas.SetLeft(member, Math.Max(0, x + dx));
-                    Canvas.SetTop(member, Math.Max(0, y + dy));
+                    Canvas.SetLeft(member, x + dx);
+                    Canvas.SetTop(member, y + dy);
                 }
                 PositionTapes();
+                PositionLinks();
                 DrawerHover(OverDrawer(), followers.Select(f => (FrameworkElement)f.View).Append(view));
             },
             done: (x, y, _) =>
@@ -165,12 +167,10 @@ public partial class MainWindow
                     return;
                 }
                 DrawerHover(false, followers.Select(f => (FrameworkElement)f.View).Append(view));
-                sheet.X = x;
-                sheet.Y = y;
+                (sheet.X, sheet.Y) = BoardPlacement.SafeCoords(x, y);
                 foreach (var (member, _, _) in followers)
                 {
-                    member.Sheet.X = Canvas.GetLeft(member);
-                    member.Sheet.Y = Canvas.GetTop(member);
+                    (member.Sheet.X, member.Sheet.Y) = BoardPlacement.SafeCoords(Canvas.GetLeft(member), Canvas.GetTop(member));
                 }
                 followers.Clear();
                 SaveMoved();
@@ -185,6 +185,7 @@ public partial class MainWindow
                 }
                 followers.Clear();
                 PositionTapes();
+                PositionLinks();
             });
     }
 
@@ -431,23 +432,24 @@ public partial class MainWindow
                 double f = steps[i++];
                 foreach (var (view, ox, oy) in movers)
                 {
-                    Canvas.SetLeft(view, Math.Max(0, Ui.Snap(ox + dx * f)));
-                    Canvas.SetTop(view, Math.Max(0, Ui.Snap(oy + dy * f)));
+                    Canvas.SetLeft(view, Ui.Snap(ox + dx * f));
+                    Canvas.SetTop(view, Ui.Snap(oy + dy * f));
                 }
                 PositionTapes();
+                PositionLinks();
                 return;
             }
 
             timer.Stop();
             foreach (var (view, _, _) in movers)
             {
-                view.Sheet.X = Canvas.GetLeft(view);
-                view.Sheet.Y = Canvas.GetTop(view);
+                (view.Sheet.X, view.Sheet.Y) = BoardPlacement.SafeCoords(Canvas.GetLeft(view), Canvas.GetTop(view));
             }
             var tape = new Tape { A = anchor.Sheet.Id, B = b.Sheet.Id };
             AddTape(tape);
             var tapeView = AddTapeView(tape);
             PositionTapes();
+            PositionLinks();
             AnimateStick(tapeView);
             SaveMoved();
             Toast(L.T("粘好了，拖动其中任意一张就会一起走"));
@@ -492,7 +494,6 @@ public partial class MainWindow
             {
                 double dx = Ui.Snap(spot.X - rb.Left), dy = Ui.Snap(spot.Y - rb.Top);
                 var moved = movingRects.Select(r => new Rect(r.X + dx, r.Y + dy, r.Width, r.Height)).ToList();
-                if (moved.Any(r => r.Left < 0 || r.Top < 0)) continue;
                 // 留 1 个单位的余量，紧贴着的不算压住
                 if (moved.Any(m => stayingRects.Any(s => Shrink(s).IntersectsWith(Shrink(m))))) continue;
 
@@ -595,12 +596,12 @@ public partial class MainWindow
             double d = sign * steps[i++];
             foreach (var (view, ox, oy) in movers)
             {
-                Canvas.SetLeft(view, Math.Max(0, horizontal ? ox + d : ox));
-                Canvas.SetTop(view, Math.Max(0, horizontal ? oy : oy + d));
-                view.Sheet.X = Canvas.GetLeft(view);
-                view.Sheet.Y = Canvas.GetTop(view);
+                Canvas.SetLeft(view, horizontal ? ox + d : ox);
+                Canvas.SetTop(view, horizontal ? oy : oy + d);
+                (view.Sheet.X, view.Sheet.Y) = BoardPlacement.SafeCoords(Canvas.GetLeft(view), Canvas.GetTop(view));
             }
             PositionTapes();
+            PositionLinks();
             if (i < steps.Length) return;
             timer.Stop();
             SaveMoved();

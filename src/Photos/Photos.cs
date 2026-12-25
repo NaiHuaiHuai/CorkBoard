@@ -162,13 +162,19 @@ public static class PhotoStore
 /// 板上的一张图：像素风的拍立得纸边，顶上一枚图钉，底下留白可以写一行说明。
 /// 图片本身保持清晰（不做像素化），右下角的小三角可以拖动缩放。
 /// </summary>
-public sealed class PhotoView : Grid
+public sealed class PhotoView : Grid, ILinkableNode
 {
     public const double MinWidth2 = 120, MaxWidth2 = 900;
     private const double Side = 12, Top = 26, Bottom = 40;
 
     public Photo Photo { get; }
+    public string NodeId => Photo.Id;
+    public string NodeKind => "photo";
+    public FrameworkElement PinHandle => _pin;
+
     private readonly MainWindow _board;
+    private readonly PixelFrame _frame;
+    private readonly Image _pin;
     private readonly Border _picture;
     private readonly Image _image = new() { Stretch = Stretch.UniformToFill, VerticalAlignment = VerticalAlignment.Top };
     private readonly Grid _captionArea = new() { Background = Brushes.Transparent, Height = Bottom - 8 };
@@ -180,7 +186,8 @@ public sealed class PhotoView : Grid
         _board = board;
         Background = Brushes.Transparent;
 
-        Children.Add(new PixelFrame { Fill = Pixel.Brush(0xFAF6EC), ShadowDepth = 3, Speckle = true });
+        _frame = new PixelFrame { Fill = Pixel.Brush(0xFAF6EC), ShadowDepth = 3, Speckle = true };
+        Children.Add(_frame);
 
         var body = new StackPanel { Margin = new Thickness(Side, Top, Side + 3, 0) };
         Children.Add(body);
@@ -213,15 +220,25 @@ public sealed class PhotoView : Grid
         MouseLeave += (_, _) => { if (_placeholder is not null) _placeholder.Visibility = Visibility.Hidden; };
         ShowCaption();
 
-        var pin = Ui.Sprite(Pixel.Pin("todo"));
-        pin.HorizontalAlignment = HorizontalAlignment.Center;
-        pin.VerticalAlignment = VerticalAlignment.Top;
-        pin.Margin = new Thickness(0, 4, 3, 0);
-        Children.Add(pin);
+        _pin = Ui.Sprite(Pixel.Pin("todo"));
+        _pin.HorizontalAlignment = HorizontalAlignment.Center;
+        _pin.VerticalAlignment = VerticalAlignment.Top;
+        _pin.Margin = new Thickness(0, 4, 3, 0);
+        _pin.RenderTransform = new TranslateTransform();
+        Children.Add(_pin);
 
         Children.Add(BuildGrip());
         AutomationProperties.SetName(this, L.T("图片"));
         ApplySize();
+    }
+
+    public Point PinAnchorIn(Canvas canvas) => LinkGeometry.PinCenter(_pin, canvas);
+
+    public void SetLinkHighlight(bool target, bool inChain)
+    {
+        _frame.Lighten = target || inChain;
+        _frame.Outline = target ? Pixel.Brush(0xC83E32) : inChain ? Pixel.Brush(0xE8A84A) : Pixel.Ink;
+        ((TranslateTransform)_pin.RenderTransform).Y = target ? -3 : 0;
     }
 
     /// <summary>按当前宽度排版。长截图限制显示高度，只露出上面一截，看全图双击。</summary>
@@ -322,14 +339,14 @@ public sealed class PhotoView : Grid
         {
             resizing = true;
             startWidth = Photo.Width;
-            startX = e.GetPosition(_board).X;
+            startX = e.GetPosition(_board.WorldCanvas).X;
             host.CaptureMouse();
             e.Handled = true; // 不让外层把它当成拖动
         };
         host.MouseMove += (_, e) =>
         {
             if (!resizing) return;
-            Photo.Width = Math.Clamp(startWidth + e.GetPosition(_board).X - startX, MinWidth2, MaxWidth2);
+            Photo.Width = Math.Clamp(startWidth + e.GetPosition(_board.WorldCanvas).X - startX, MinWidth2, MaxWidth2);
             ApplySize();
         };
         host.MouseLeftButtonUp += (_, e) =>

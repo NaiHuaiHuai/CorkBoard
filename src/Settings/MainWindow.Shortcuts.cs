@@ -22,8 +22,31 @@ public partial class MainWindow
             else StartTapeMode(Mouse.GetPosition(TapeLayer));
             return true;
         }
-        // 正在打字时，粘贴和撤销照常给输入框用
+        // 正在打字时，粘贴、撤销和缩放快捷键交给输入框/系统处理
         if (Shortcuts.TypingInTextBox) return false;
+        if (Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            switch (Hotkeys.RealKey(e))
+            {
+                case Key.D0:
+                case Key.NumPad0:
+                    ResetCamera();
+                    return true;
+                case Key.OemPlus:
+                case Key.Add:
+                    ZoomAroundCenter(_zoom * 1.2);
+                    return true;
+                case Key.OemMinus:
+                case Key.Subtract:
+                    ZoomAroundCenter(_zoom / 1.2);
+                    return true;
+            }
+        }
+        if (Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && Hotkeys.RealKey(e) is Key.D0 or Key.NumPad0)
+        {
+            FitAllNodes();
+            return true;
+        }
         if (Shortcuts.Matches(Shortcuts.PasteImage, e)) return PasteImage(null);
         if (Shortcuts.Matches(Shortcuts.Undo, e) && _toastUndo is { } undo)
         {

@@ -35,6 +35,8 @@ public partial class MainWindow : Window
         NewNoteButton.Click += (_, _) => _newNote();
         NewClipButton.Click += (_, _) => ShowNewClip();
         BoardButton.Click += (_, _) => ShowBoardRack();
+        InitViewport();
+        InitLinks();
         InitTape();
         InitPhotos();
         InitDrawer();
@@ -66,13 +68,11 @@ public partial class MainWindow : Window
             Hide();
         };
 
-        Scroller.SizeChanged += (_, _) => UpdateCanvasSize();
-        // 纵向滚动条出现后可视宽度会变窄，板面要跟着收窄，否则会多出一条横向滚动条
-        Scroller.ScrollChanged += (_, e) =>
+        Loaded += (_, _) =>
         {
-            if (e.ViewportWidthChange != 0 || e.ViewportHeightChange != 0) UpdateCanvasSize();
+            LoadCameraForCurrentBoard();
+            Rebuild();
         };
-        Loaded += (_, _) => Rebuild();
 #if DEBUG
         HookTestOpen();
 #endif
@@ -112,7 +112,7 @@ public partial class MainWindow : Window
     private void ApplyMaterial()
     {
         int index = Math.Clamp(Data.Material, 0, Pixel.MaterialNames.Length - 1);
-        BoardCanvas.Background = Pixel.TileBrush(Pixel.Material(index));
+        UpdateBackdropBrush(index);
         MaterialButton.Content = Pixel.MaterialNames[index];
     }
 
@@ -146,29 +146,29 @@ public partial class MainWindow : Window
         BoardCanvas.UpdateLayout();
         PlaceNew(all: false);
         BuildTapes();
+        BuildLinks();
         RefreshDrawer();
-        UpdateCanvasSize();
         UpdateChrome();
     }
 
     private void Place(FrameworkElement view, double x, double y)
     {
-        Canvas.SetLeft(view, Math.Max(0, x));
-        Canvas.SetTop(view, Math.Max(0, y));
+        Canvas.SetLeft(view, BoardPlacement.IsUnplaced(x, y) ? 0 : x);
+        Canvas.SetTop(view, BoardPlacement.IsUnplaced(x, y) ? 0 : y);
         BoardCanvas.Children.Add(view);
-        view.SizeChanged += (_, _) => UpdateCanvasSize();
     }
 
     private void SaveMoved()
     {
         Save();
-        UpdateCanvasSize();
+        PositionLinks();
     }
 
     private void AddNote(Note note)
     {
         var view = new NoteView(note, this);
         Place(view, note.X, note.Y);
+        BindNodeLinks(view, view);
         Ui.MakeDraggable(view, view, BoardCanvas,
             done: (x, y, p) =>
             {
@@ -179,8 +179,7 @@ public partial class MainWindow : Window
                     AttachNote(note, target.Model);
                     return;
                 }
-                note.X = x;
-                note.Y = y;
+                (note.X, note.Y) = BoardPlacement.SafeCoords(x, y);
                 SaveMoved();
             },
             moved: p =>
@@ -189,11 +188,13 @@ public partial class MainWindow : Window
                 var target = ClipAt(p);
                 HighlightDrop(target);
                 view.Opacity = target is null ? 1 : 0.55;
+                PositionLinks();
             },
             cancelled: () =>
             {
                 HighlightDrop(null);
                 view.Opacity = 1;
+                PositionLinks();
             });
     }
 
@@ -201,14 +202,16 @@ public partial class MainWindow : Window
     {
         var view = new ClipView(clip, file => PhotoStore.PathOf(_store.Dir, file));
         Place(view, clip.X, clip.Y);
+        BindNodeLinks(view, view);
         view.MouseLeftButtonDown += (_, _) => BringToFront(view);
         Ui.MakeDraggable(view, view, BoardCanvas,
             done: (x, y, _) =>
             {
-                clip.X = x;
-                clip.Y = y;
+                (clip.X, clip.Y) = BoardPlacement.SafeCoords(x, y);
                 SaveMoved();
             },
+            moved: _ => PositionLinks(),
+            cancelled: PositionLinks,
             clicked: () => ShowClipViewer(clip));
     }
 
@@ -226,17 +229,7 @@ public partial class MainWindow : Window
         Title = _store.Index.Boards.Count > 1 ? L.T($"软木板 · {_store.Current.Name}") : L.T("软木板");
     }
 
-    private void UpdateCanvasSize()
-    {
-        double right = 0, bottom = 0;
-        foreach (FrameworkElement child in BoardCanvas.Children)
-        {
-            right = Math.Max(right, Canvas.GetLeft(child) + child.ActualWidth);
-            bottom = Math.Max(bottom, Canvas.GetTop(child) + child.ActualHeight);
-        }
-        BoardCanvas.Width = Math.Max(Scroller.ViewportWidth, right + 24);
-        BoardCanvas.Height = Math.Max(Scroller.ViewportHeight, bottom + 24);
-    }
+    private void UpdateCanvasSize() { }
 
     private const double Gutter = 24;
     private const double NoteGap = 16;
@@ -249,10 +242,10 @@ public partial class MainWindow : Window
         var clips = BoardCanvas.Children.OfType<ClipView>().ToList();
         var notes = BoardCanvas.Children.OfType<NoteView>().ToList();
         var placed = new List<FrameworkElement>();
-        placed.AddRange(clips.Where(v => !all && v.Model.X >= 0));
-        placed.AddRange(notes.Where(v => !all && v.Note.X >= 0));
+        placed.AddRange(clips.Where(v => !all && !BoardPlacement.IsUnplaced(v.Model.X, v.Model.Y)));
+        placed.AddRange(notes.Where(v => !all && !BoardPlacement.IsUnplaced(v.Note.X, v.Note.Y)));
 
-        foreach (var view in clips.Where(v => all || v.Model.X < 0))
+        foreach (var view in clips.Where(v => all || BoardPlacement.IsUnplaced(v.Model.X, v.Model.Y)))
         {
             var (x, y) = FreeNoteSlot(view, placed);
             view.Model.X = x;
@@ -261,7 +254,7 @@ public partial class MainWindow : Window
             Canvas.SetTop(view, y);
             placed.Add(view);
         }
-        foreach (var view in notes.Where(v => all || v.Note.X < 0))
+        foreach (var view in notes.Where(v => all || BoardPlacement.IsUnplaced(v.Note.X, v.Note.Y)))
         {
             var (x, y) = FreeNoteSlot(view, placed);
             view.Note.X = x;
@@ -272,14 +265,14 @@ public partial class MainWindow : Window
         }
 
         var sheets = BoardCanvas.Children.OfType<SheetView>().ToList();
-        double available = Math.Max(Scroller.ViewportWidth, ActualWidth - 60) - SheetsLeft - Gutter;
+        double available = Math.Max(BoardViewport.ActualWidth, ActualWidth - 60) - SheetsLeft - Gutter;
         int columns = Math.Max(1, (int)(available / SheetStep));
         var bottoms = new double[columns];
         Array.Fill(bottoms, Gutter);
 
         // 用胶带粘在一起的清单当作一整块来排，保持彼此的相对位置
         var groups = SheetGroups(sheets);
-        var fixedGroups = groups.Where(g => !all && g.All(v => v.Sheet.X >= 0)).ToList();
+        var fixedGroups = groups.Where(g => !all && g.All(v => !BoardPlacement.IsUnplaced(v.Sheet.X, v.Sheet.Y))).ToList();
         foreach (var view in fixedGroups.SelectMany(g => g))
         {
             int col = Math.Clamp((int)((view.Sheet.X - SheetsLeft + SheetStep / 2) / SheetStep), 0, columns - 1);
@@ -310,6 +303,7 @@ public partial class MainWindow : Window
             for (int c = bestCol; c < bestCol + span; c++) bottoms[c] = bestTop + height + NoteGap;
         }
         PositionTapes();
+        PositionLinks();
         Save();
     }
 
@@ -339,7 +333,7 @@ public partial class MainWindow : Window
     private void Tidy()
     {
         PlaceNew(all: true);
-        UpdateCanvasSize();
+        ResetCamera();
         Toast(L.T("摆整齐了"));
     }
 
@@ -349,25 +343,40 @@ public partial class MainWindow : Window
     {
         int index = Data.Inbox.IndexOf(note);
         if (index < 0) return;
-        DropOff(view, () => Data.Inbox.Remove(note), () => Data.Inbox.Insert(Math.Min(index, Data.Inbox.Count), note), L.T("便签掉下去了"));
+        var links = Links.Where(l => l.From == note.Id || l.To == note.Id).ToList();
+        DropOff(view,
+            () =>
+            {
+                Data.Inbox.Remove(note);
+                foreach (var l in links) RemoveLink(l);
+            },
+            () =>
+            {
+                Data.Inbox.Insert(Math.Min(index, Data.Inbox.Count), note);
+                RestoreLinks(links);
+            },
+            L.T("便签掉下去了"));
     }
 
     public void DeleteSheet(Sheet sheet, FrameworkElement view)
     {
         int index = Data.Sheets.IndexOf(sheet);
         if (index < 0) return;
-        // 粘着它的胶带一起拿掉；撤销时再贴回去
+        // 粘着它的胶带和图钉连线一起拿掉；撤销时再贴回去
         var tapes = Tapes.Where(t => t.A == sheet.Id || t.B == sheet.Id).ToList();
+        var links = Links.Where(l => l.From == sheet.Id || l.To == sheet.Id).ToList();
         DropOff(view,
             () =>
             {
                 Data.Sheets.Remove(sheet);
                 foreach (var t in tapes) RemoveTape(t);
+                foreach (var l in links) RemoveLink(l);
             },
             () =>
             {
                 Data.Sheets.Insert(Math.Min(index, Data.Sheets.Count), sheet);
                 foreach (var t in tapes) AddTape(t);
+                RestoreLinks(links);
             },
             L.T($"清单「{Shorten(sheet.Title, 12)}」掉下去了"));
     }
@@ -418,5 +427,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>真正退出时调用，跳过“关窗=收到托盘”的逻辑。</summary>
-    public void AllowClose() => _exiting = true;
+    public void AllowClose()
+    {
+        FlushCameraSave();
+        _exiting = true;
+    }
 }

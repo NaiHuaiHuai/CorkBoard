@@ -113,6 +113,7 @@ public partial class MainWindow
     // ---------- 第 0 步：选择整理什么 ----------
 
     private Clip? _organizeClip;
+    private List<Note>? _chainSource;
     private Action? _organizeBack;
     private List<Note> _organizeSource = new();
 
@@ -120,6 +121,7 @@ public partial class MainWindow
     private void StartOrganize()
     {
         _lastRequest = "";
+        _chainSource = null;
         var clips = Data.Clips.Where(c => c.SendableNotes().Count > 0).ToList();
         bool hasLoose = Data.Inbox.Count > 0;
 
@@ -128,9 +130,20 @@ public partial class MainWindow
         else if (clips.Count > 0) BeginClips(null);
     }
 
+    /// <summary>从便签右键菜单直接整理一条相连的思维链。</summary>
+    private void StartOrganizeChain(List<Note> chainNotes)
+    {
+        _lastRequest = "";
+        _organizeClip = null;
+        _organizeBack = null;
+        _chainSource = chainNotes;
+        ShowOrganizeRequest("");
+    }
+
     private void BeginLoose(Action? back)
     {
         _organizeClip = null;
+        _chainSource = null;
         _organizeBack = back;
         ShowOrganizeRequest("");
     }
@@ -255,6 +268,7 @@ public partial class MainWindow
     /// <summary>这次实际要发送的便签。夹子优先发还没整理过的；全整理过时才重新发送全部。</summary>
     private List<Note> CurrentSource()
     {
+        if (_chainSource is { Count: > 0 }) return _chainSource.Where(n => Data.Inbox.Contains(n)).ToList();
         if (_organizeClip is null) return Data.Inbox.ToList();
         var pages = _organizeClip.SendableNotes();
         var fresh = pages.Where(n => n.OrganizedAt is null).ToList();
@@ -266,6 +280,7 @@ public partial class MainWindow
     private void ShowOrganizeRequest(string request)
     {
         var source = CurrentSource();
+        var graph = BoardGraph.Analyze(Data, source, includeNeighbors: true);
         var body = new StackPanel();
         if (_organizeClip is { } clip)
         {
@@ -280,10 +295,31 @@ public partial class MainWindow
             if (pages.Count < clip.Notes.Count) scope += L.T("图片本身不会发送，没写说明的图片页会跳过。");
             body.Children.Add(Ui.Text(L.T($"{scope}结果是新的清单，不会并入之前的，确认后才会贴到板上。便签会继续留在夹子里。")));
         }
+        else if (_chainSource is { Count: > 0 })
+        {
+            body.Children.Add(Heading(L.T("整理这条思维链")));
+            body.Children.Add(Ui.Text(L.T($"这次只发送这条思维链上的 {source.Count} 张便签，并附上 {graph.Links.Count} 根图钉连线脉络。结果是新的清单，确认后才会贴到板上。")));
+        }
         else
         {
             body.Children.Add(Heading(L.T("整理散落便签")));
             body.Children.Add(Ui.Text(L.T($"这次会把板上散落的 {source.Count} 张便签发出去，夹子里的不会发送。结果是新的清单，不会并入之前的，确认后才会贴到板上。")));
+        }
+
+        if (graph.Links.Count > 0)
+        {
+            var chainRow = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
+            var copyGraph = Ui.Btn(L.T("复制 AI 格式"), () =>
+            {
+                var ids = graph.Nodes.Select(n => n.Id).ToHashSet();
+                CopyToClipboard(BoardGraph.ExportMarkdown(Data, _store.Current.Name, ids), L.T("已复制思维链（Markdown）"));
+            }, id: "RequestCopyGraph");
+            DockPanel.SetDock(copyGraph, Dock.Right);
+            chainRow.Children.Add(copyGraph);
+            var hint = Ui.Text(L.T($"已携带 {graph.Links.Count} 根图钉连线 · {Math.Max(1, graph.Chains.Count)} 条思维链脉络"), Pixel.Green);
+            hint.VerticalAlignment = VerticalAlignment.Center;
+            chainRow.Children.Add(hint);
+            body.Children.Add(chainRow);
         }
 
         body.Children.Add(Label(L.T("这次的要求（可以不填）")));
@@ -354,9 +390,9 @@ public partial class MainWindow
 
         try
         {
-            // 发送前定下这一批：等待期间新贴的便签不算在内
+            // 发送前定下这一批：等待期间新贴的便签不算在内；传当前板 Data 才能带上本板的图钉连线上下文
             _organizeSource = CurrentSource();
-            string prompt = Organizer.BuildPrompt(Settings, _organizeSource, request, _organizeClip?.Title);
+            string prompt = Organizer.BuildPrompt(Data, _organizeSource, request, _organizeClip?.Title, Settings.Rules);
             string result = await AiService.RunAsync(Settings, _store.Keys, prompt, Organizer.Schema, cancel.Token);
             var proposal = Organizer.Parse(result, Data, _organizeSource);
             ShowPreview(proposal);
@@ -430,9 +466,11 @@ public partial class MainWindow
             Save();
             CloseOverlay();
             Rebuild();
+            int linkAdded = record.AddedLinkIds?.Count ?? 0;
+            string linkSuffix = linkAdded > 0 ? L.T($"，连上 {linkAdded} 根红线") : "";
             Toast(_organizeClip is null
-                ? L.T($"贴上了 {record.AddedItemIds.Count} 条，{record.ArchivedNoteIds.Count} 张便签已归档")
-                : L.T($"贴上了 {record.AddedItemIds.Count} 条，便签还留在夹子里"));
+                ? L.T($"贴上了 {record.AddedItemIds.Count} 条，{record.ArchivedNoteIds.Count} 张便签已归档{linkSuffix}")
+                : L.T($"贴上了 {record.AddedItemIds.Count} 条，便签还留在夹子里{linkSuffix}"));
         };
         UpdateConfirm();
 
@@ -449,6 +487,36 @@ public partial class MainWindow
 
         // 整理出好几张清单时：可以分开贴，也可以合成一张（每张变成里面的一个大标题）
         var sheetsWithItems = proposal.Sheets.Where(sh => proposal.Items.Any(i => i.SheetKey == sh.Key)).ToList();
+        var linksSection = new StackPanel();
+        void RenderLinksPreview()
+        {
+            linksSection.Children.Clear();
+            if (proposal.Merge || proposal.Links.Count == 0) return;
+            var activeKeys = sheetsWithItems.Select(s => s.Key).ToHashSet();
+            var usable = proposal.Links.Where(l => activeKeys.Contains(l.FromKey) && activeKeys.Contains(l.ToKey)).ToList();
+            if (usable.Count == 0) return;
+            linksSection.Children.Add(Label(L.T("建议用红线连接的清单关系（取消勾选则不连线）：")));
+            foreach (var pl in usable)
+            {
+                string fromTitle = proposal.Sheets.First(s => s.Key == pl.FromKey).Title;
+                string toTitle = proposal.Sheets.First(s => s.Key == pl.ToKey).Title;
+                string arrow = pl.Label.Length > 0 ? $" —({pl.Label})→ " : " → ";
+                var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 4) };
+                var img = Ui.Sprite(pl.Accepted ? Pixel.CheckDone : Pixel.CheckEmpty);
+                var btn = new Button { Style = Ui.Style("BareBtn"), Padding = new Thickness(0), Content = img, Margin = new Thickness(0, 0, 8, 0) };
+                var text = Ui.Text($"{fromTitle}{arrow}{toTitle}");
+                text.Opacity = pl.Accepted ? 1 : 0.45;
+                btn.Click += (_, _) =>
+                {
+                    pl.Accepted = !pl.Accepted;
+                    img.Source = pl.Accepted ? Pixel.CheckDone : Pixel.CheckEmpty;
+                    text.Opacity = pl.Accepted ? 1 : 0.45;
+                };
+                row.Children.Add(btn);
+                row.Children.Add(text);
+                linksSection.Children.Add(row);
+            }
+        }
         void RenderGroups()
         {
             groups.Children.Clear();
@@ -461,6 +529,7 @@ public partial class MainWindow
                     groups.Children.Add(PreviewSection(plan.Sections.GetValueOrDefault(sheet.Key, sheet.Title), sheet.Kind));
                     foreach (var item in proposal.Items.Where(i => i.SheetKey == sheet.Key)) groups.Children.Add(PreviewRow(item, UpdateConfirm));
                 }
+                RenderLinksPreview();
                 return;
             }
             foreach (var sheet in sheetsWithItems)
@@ -468,6 +537,7 @@ public partial class MainWindow
                 groups.Children.Add(PreviewHeader(sheet));
                 foreach (var item in proposal.Items.Where(i => i.SheetKey == sheet.Key)) groups.Children.Add(PreviewRow(item, UpdateConfirm));
             }
+            RenderLinksPreview();
         }
         if (sheetsWithItems.Count > 1)
         {
@@ -494,6 +564,7 @@ public partial class MainWindow
             top.Children.Add(choice);
         }
         RenderGroups();
+        list.Children.Add(linksSection);
 
         if (proposal.Skipped.Count > 0)
         {

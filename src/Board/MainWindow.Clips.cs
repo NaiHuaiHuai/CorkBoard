@@ -41,6 +41,7 @@ public partial class MainWindow
         note.X = -1;
         note.Y = -1;
         clip.Notes.Add(note);
+        RedirectNodeLinks(note.Id, clip.Id);
         _dropTarget = null;
         Save();
         Rebuild();
@@ -60,6 +61,7 @@ public partial class MainWindow
             ImageWidth = photo.Width,
             CreatedAt = photo.CreatedAt,
         });
+        RedirectNodeLinks(photo.Id, clip.Id);
         _dropTarget = null;
         Save();
         Rebuild();

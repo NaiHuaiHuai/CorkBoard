@@ -148,8 +148,8 @@ public static class Ui
             if (!dragging && Math.Abs(p.X - start.X) + Math.Abs(p.Y - start.Y) < threshold) return;
             if (!dragging) started?.Invoke();
             dragging = true;
-            Canvas.SetLeft(target, Snap(Math.Max(0, ox + p.X - start.X)));
-            Canvas.SetTop(target, Snap(Math.Max(0, oy + p.Y - start.Y)));
+            Canvas.SetLeft(target, Snap(ox + p.X - start.X));
+            Canvas.SetTop(target, Snap(oy + p.Y - start.Y));
             moved?.Invoke(p);
         };
         handle.MouseLeftButtonUp += (_, e) =>
@@ -199,14 +199,20 @@ public static class Ui
     }
 }
 
-/// <summary>待整理的便签。双击编辑，右键删除。</summary>
-public sealed class NoteView : Grid
+/// <summary>待整理的便签。双击编辑，右键删除，按住图钉拖线连接。</summary>
+public sealed class NoteView : Grid, ILinkableNode
 {
     public const double ViewWidth = 188;
     public Note Note { get; }
 
+    public string NodeId => Note.Id;
+    public string NodeKind => "note";
+    public FrameworkElement PinHandle => _pin;
+
     private readonly StackPanel _body = new() { Margin = new Thickness(14, 24, 18, 20) };
     private readonly MainWindow _board;
+    private readonly PixelFrame _frame;
+    private readonly Image _pin;
 
     public NoteView(Note note, MainWindow board)
     {
@@ -216,19 +222,21 @@ public sealed class NoteView : Grid
         MinHeight = 168;
         Background = Brushes.Transparent;
 
-        Children.Add(new PixelFrame
+        _frame = new PixelFrame
         {
             Fill = Pixel.NoteColors[Math.Clamp(note.Color, 0, Pixel.NoteColors.Length - 1)],
             ShadowDepth = 2,
             DogEar = 6,
             Band = 6,
             Speckle = true,
-        });
-        var pin = Ui.Sprite(Pixel.Pin(note.Color % 2 == 0 ? "bug" : "todo"));
-        pin.HorizontalAlignment = HorizontalAlignment.Center;
-        pin.VerticalAlignment = VerticalAlignment.Top;
-        pin.Margin = new Thickness(0, 2, 4, 0);
-        Children.Add(pin);
+        };
+        Children.Add(_frame);
+        _pin = Ui.Sprite(Pixel.Pin(note.Color % 2 == 0 ? "bug" : "todo"));
+        _pin.HorizontalAlignment = HorizontalAlignment.Center;
+        _pin.VerticalAlignment = VerticalAlignment.Top;
+        _pin.Margin = new Thickness(0, 2, 4, 0);
+        _pin.RenderTransform = new TranslateTransform();
+        Children.Add(_pin);
         Children.Add(_body);
 
         ContextMenu = Ui.DeleteMenu(() => board.DeleteNote(note, this));
@@ -239,6 +247,15 @@ public sealed class NoteView : Grid
             if (e.ClickCount == 2) { BeginEdit(); e.Handled = true; }
         };
         ShowText();
+    }
+
+    public Point PinAnchorIn(Canvas canvas) => LinkGeometry.PinCenter(_pin, canvas);
+
+    public void SetLinkHighlight(bool target, bool inChain)
+    {
+        _frame.Lighten = target || inChain;
+        _frame.Outline = target ? Pixel.Brush(0xC83E32) : inChain ? Pixel.Brush(0xE8A84A) : Pixel.Ink;
+        ((TranslateTransform)_pin.RenderTransform).Y = target ? -3 : 0;
     }
 
     private void ShowText()
@@ -284,17 +301,22 @@ public sealed class NoteView : Grid
     }
 }
 
-/// <summary>整理好的清单。条目可以勾选、划掉、编辑、添加。</summary>
-public sealed class SheetView : Grid
+/// <summary>整理好的清单。条目可以勾选、划掉、编辑、添加，按住图钉拖线连接。</summary>
+public sealed class SheetView : Grid, ILinkableNode
 {
     public const double ViewWidth = 344;
     public Sheet Sheet { get; }
+
+    public string NodeId => Sheet.Id;
+    public string NodeKind => "sheet";
+    public FrameworkElement PinHandle => _pin;
 
     /// <summary>拖动抓手：清单的顶部。</summary>
     public FrameworkElement Handle { get; }
 
     private readonly MainWindow _board;
     private readonly PixelFrame _frame;
+    private readonly Image _pin;
     private readonly StackPanel _items = new();
 
     /// <summary>拉胶带经过时亮起来，表示选中了。</summary>
@@ -302,6 +324,15 @@ public sealed class SheetView : Grid
     {
         _frame.Lighten = on;
         _frame.Outline = on ? HighlightOutline : Pixel.Ink;
+    }
+
+    public Point PinAnchorIn(Canvas canvas) => LinkGeometry.PinCenter(_pin, canvas);
+
+    public void SetLinkHighlight(bool target, bool inChain)
+    {
+        _frame.Lighten = target || inChain;
+        _frame.Outline = target ? Pixel.Brush(0xC83E32) : inChain ? Pixel.Brush(0xE8A84A) : Pixel.Ink;
+        ((TranslateTransform)_pin.RenderTransform).Y = target ? -3 : 0;
     }
 
     private static readonly System.Windows.Media.Brush HighlightOutline = Pixel.Brush(0x3D8FC4);
@@ -322,11 +353,12 @@ public sealed class SheetView : Grid
         var content = new StackPanel { Margin = new Thickness(16, 24, 24, 20) };
         Children.Add(content);
 
-        var pin = Ui.Sprite(Pixel.Pin(sheet.Kind));
-        pin.HorizontalAlignment = HorizontalAlignment.Center;
-        pin.VerticalAlignment = VerticalAlignment.Top;
-        pin.Margin = new Thickness(0, 2, 6, 0);
-        Children.Add(pin);
+        _pin = Ui.Sprite(Pixel.Pin(sheet.Kind));
+        _pin.HorizontalAlignment = HorizontalAlignment.Center;
+        _pin.VerticalAlignment = VerticalAlignment.Top;
+        _pin.Margin = new Thickness(0, 2, 6, 0);
+        _pin.RenderTransform = new TranslateTransform();
+        Children.Add(_pin);
 
         // 头部：类型标签、标题、进度、删除
         var headGrid = new Grid { Background = Brushes.Transparent, Cursor = Cursors.SizeAll };

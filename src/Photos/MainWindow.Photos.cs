@@ -34,22 +34,36 @@ public partial class MainWindow
             else if (e.Data.GetData(DataFormats.Bitmap) is BitmapSource bitmap) AddPhotos(new[] { PhotoStore.ImportBitmap(_store.Dir, bitmap) }, at, 0);
         };
 
-        // 板面空白处右键：粘贴图片、选择图片文件
+        // 板面空白处右键：粘贴图片、选择图片文件、导出思维导图、视角控制
         var menu = new ContextMenu { Style = Ui.Style("PixelMenu") };
         var paste = MenuEntry(L.T("粘贴图片"), "BoardPaste", () => PasteImage(_menuPoint));
         menu.Items.Add(paste);
         menu.Items.Add(MenuEntry(L.T("选择图片文件…"), "BoardPickImage", () => PickImageFiles(_menuPoint)));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(MenuEntry(L.T("复制思维导图（AI Markdown）"), "BoardCopyMd",
+            () => CopyToClipboard(BoardGraph.ExportMarkdown(Data, _store.Current.Name), L.T("已复制思维导图（Markdown）"))));
+        menu.Items.Add(MenuEntry(L.T("复制思维导图（AI JSON）"), "BoardCopyJson",
+            () => CopyToClipboard(BoardGraph.ExportJson(Data, _store.Current.Name), L.T("已复制思维导图（JSON）"))));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(MenuEntry(L.T("居中显示全部"), "BoardFitAll", FitAllNodes));
+        menu.Items.Add(MenuEntry(L.T("回到 100% 与原点"), "BoardResetCam", ResetCamera));
         menu.Opened += (_, _) =>
         {
             paste.Header = L.T($"粘贴图片  {Shortcuts.Label(Shortcuts.PasteImage)}");
             paste.IsEnabled = ClipboardHasImage();
         };
-        menu.PlacementTarget = BoardCanvas;
-        // 只在点到空白软木时弹出；不挂在 ContextMenu 属性上，免得挡住便签、清单、相片自己的右键菜单
-        BoardCanvas.MouseRightButtonUp += (_, e) =>
+        menu.PlacementTarget = BoardViewport;
+        // 只在点到空白底板时弹出；拖动平移画布后 _suppressContextMenu 会阻止弹出
+        BoardViewport.MouseRightButtonUp += (_, e) =>
         {
-            if (e.OriginalSource != BoardCanvas) return;
-            _menuPoint = e.GetPosition(BoardCanvas);
+            if (_suppressContextMenu)
+            {
+                _suppressContextMenu = false;
+                e.Handled = true;
+                return;
+            }
+            if (e.OriginalSource != BoardViewport) return;
+            _menuPoint = ViewportToWorld(e.GetPosition(BoardViewport));
             menu.IsOpen = true;
             e.Handled = true;
         };
@@ -125,8 +139,7 @@ public partial class MainWindow
     public string? ImportImageFile(string path) => PhotoStore.ImportFile(_store.Dir, path, out _);
 
     /// <summary>板上看得到的区域中间（截图、速记便签带图时贴在这里）。</summary>
-    private Point ViewCenter() =>
-        new(Scroller.HorizontalOffset + Math.Max(300, Scroller.ViewportWidth) / 2, Scroller.VerticalOffset + Math.Max(300, Scroller.ViewportHeight) / 2);
+    private Point ViewCenter() => ViewCenterWorld();
 
     /// <summary>截图热键框好的图。</summary>
     public void AddCapturedPhoto(BitmapSource crop, string caption)
@@ -144,10 +157,10 @@ public partial class MainWindow
     /// <summary>Ctrl+V 时贴在鼠标位置；鼠标不在板上就贴在看得到的区域中间。</summary>
     private Point PastePoint()
     {
-        var mouse = Mouse.GetPosition(Scroller);
-        if (mouse.X >= 0 && mouse.Y >= 0 && mouse.X < Scroller.ViewportWidth && mouse.Y < Scroller.ViewportHeight)
-            return Mouse.GetPosition(BoardCanvas);
-        return new Point(Scroller.HorizontalOffset + Scroller.ViewportWidth / 2, Scroller.VerticalOffset + Scroller.ViewportHeight / 2);
+        var mouse = Mouse.GetPosition(BoardViewport);
+        if (mouse.X >= 0 && mouse.Y >= 0 && mouse.X < BoardViewport.ActualWidth && mouse.Y < BoardViewport.ActualHeight)
+            return ViewportToWorld(mouse);
+        return ViewCenterWorld();
     }
 
     private void PickImageFiles(Point? at)
@@ -187,8 +200,9 @@ public partial class MainWindow
             // 小图按原尺寸显示，大图默认缩到 260 宽
             if (PhotoStore.PixelSize(PhotoStore.PathOf(_store.Dir, photo)) is { } size)
                 photo.Width = Ui.Snap(Math.Clamp(size.Width / scale, PhotoView.MinWidth2, 260));
-            photo.X = Ui.Snap(Math.Max(0, at.X - photo.Width / 2 - 12 + i * 24));
-            photo.Y = Ui.Snap(Math.Max(0, at.Y - 40 + i * 24));
+            (photo.X, photo.Y) = BoardPlacement.SafeCoords(
+                Ui.Snap(at.X - photo.Width / 2 - 12 + i * 24),
+                Ui.Snap(at.Y - 40 + i * 24));
             Photos.Add(photo);
         }
         Save();
@@ -203,6 +217,7 @@ public partial class MainWindow
     {
         var view = new PhotoView(photo, this, PhotoStore.PathOf(_store.Dir, photo));
         Place(view, photo.X, photo.Y);
+        BindNodeLinks(view, view);
         view.MouseLeftButtonDown += (_, e) =>
         {
             BringToFront(view);
@@ -228,8 +243,7 @@ public partial class MainWindow
                     AttachPhoto(photo, target.Model);
                     return;
                 }
-                photo.X = x;
-                photo.Y = y;
+                (photo.X, photo.Y) = BoardPlacement.SafeCoords(x, y);
                 SaveMoved();
             },
             moved: p =>
@@ -238,11 +252,13 @@ public partial class MainWindow
                 var target = ClipAt(p);
                 HighlightDrop(target);
                 view.Opacity = target is null ? 1 : 0.55;
+                PositionLinks();
             },
             cancelled: () =>
             {
                 HighlightDrop(null);
                 view.Opacity = 1;
+                PositionLinks();
             });
     }
 
@@ -250,14 +266,20 @@ public partial class MainWindow
     {
         int index = Photos.IndexOf(photo);
         if (index < 0) return;
+        var links = Links.Where(l => l.From == photo.Id || l.To == photo.Id).ToList();
         // 图片文件先留着，撤销时还要用；没人用的文件会在下次启动时清掉
         DropOff(view,
             () =>
             {
                 Photos.Remove(photo);
                 if (Photos.Count == 0) Data.Photos = null;
+                foreach (var l in links) RemoveLink(l);
             },
-            () => Photos.Insert(Math.Min(index, Photos.Count), photo),
+            () =>
+            {
+                Photos.Insert(Math.Min(index, Photos.Count), photo);
+                RestoreLinks(links);
+            },
             L.T("图片掉下去了"));
     }
 
