@@ -67,21 +67,31 @@
             <Grid.RenderTransform>
               <TranslateTransform />
             </Grid.RenderTransform>
-          <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Focusable="False">
-            <ScrollViewer.Resources>
-              <!-- 两条滚动条相交处的小方块，默认是系统白色 -->
-              <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#2A1608" />
-            </ScrollViewer.Resources>
-            <Canvas x:Name="BoardCanvas" />
-          </ScrollViewer>
-          <Grid x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
-            <local:PixelFrame Fill="#F7E27A" ShadowDepth="3" DogEar="6" Band="6" Speckle="True" />
-            <StackPanel Margin="28,24,34,28">
-              <TextBlock Text="{local:Tr Text='板子还是空的'}" FontSize="24" HorizontalAlignment="Center" Margin="0,0,0,8" />
-              <TextBlock x:Name="EmptyHintLine" HorizontalAlignment="Center" />
-            </StackPanel>
+            <!-- 无限大软木/毛毡底板视口：背景纹理随视口变换无缝平铺，支持右键拖动平移与滚轮缩放 -->
+            <Grid x:Name="BoardViewport" ClipToBounds="True" Background="Transparent" Focusable="False">
+              <Rectangle x:Name="BoardBackdrop" IsHitTestVisible="False" />
+              <Canvas x:Name="BoardCanvas" Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Top" Width="0" Height="0">
+                <Canvas.RenderTransform>
+                  <MatrixTransform x:Name="BoardTransform" />
+                </Canvas.RenderTransform>
+              </Canvas>
+              <!-- 图钉红线层：与 BoardCanvas 共享同一视口变换，画在卡片与图钉上方 -->
+              <Canvas x:Name="LinkLayer" Background="{x:Null}" HorizontalAlignment="Left" VerticalAlignment="Top" Width="0" Height="0">
+                <Canvas.RenderTransform>
+                  <MatrixTransform x:Name="LinkTransform" />
+                </Canvas.RenderTransform>
+              </Canvas>
+            </Grid>
+            <Grid x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+              <local:PixelFrame Fill="#F7E27A" ShadowDepth="3" DogEar="6" Band="6" Speckle="True" />
+              <StackPanel Margin="28,24,34,28">
+                <TextBlock Text="{local:Tr Text='板子还是空的'}" FontSize="24" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                <TextBlock x:Name="EmptyHintLine" HorizontalAlignment="Center" />
+              </StackPanel>
+            </Grid>
           </Grid>
-          </Grid>
+          <!-- 右下角视口缩放控制条（像素风分段控件，和看图页顶栏统一） -->
+          <Grid x:Name="ZoomBar" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,14,14" />
           <!-- 左侧边框里的抽屉（俯视角），关着时只露出前板和拉手；内容在代码里搭 -->
           <Grid x:Name="DrawerBox" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,26" />
           <!-- 切换木板时：旧板的截图从这里滑走 -->

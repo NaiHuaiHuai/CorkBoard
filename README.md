@@ -25,6 +25,7 @@ A pixel-art cork board for Windows: jot down sticky notes in a second, then let 
 - **多块木板**：工作、生活、不同项目分开放，`Ctrl+Tab` 切换。
 - **贴图片和截图**：粘贴、拖入，或者在任何软件里按 `Ctrl+Alt+P` 框选屏幕直接钉上；还能在图上画像素风的圈、框和箭头。
 - **抽屉和胶带**：做完的清单收进左边框里的抽屉；用右边栏的胶带座把几张清单粘成一组一起移动。
+- **大底板与图钉红线**：右键按住拖动（或中键拖动）平移无限软木底板，滚轮以光标为中心缩放，右下角可一键回 `100%` 或「全览」；按住任意便签、清单、夹子或图片顶部的图钉拖出像素红线，串成思维导图和思维链（双击线写关系标签，右键换色、切换方向或剪断）。
 - **搜索**：`Ctrl+F` 跨所有木板搜便签、清单、夹子和图片说明。
 - **自动备份**：每天自动备份所有木板和图片，可以一键恢复。
 - **中文 / English**：第一次打开先选界面语言，之后在设置里随时切换。
@@ -74,6 +75,7 @@ CorkBoard is for the stuff you need to write down *right now* and sort out later
 - **Multiple boards**: keep work, life and projects apart; `Ctrl+Tab` switches.
 - **Photos and screenshots**: paste or drag images in, or press `Ctrl+Alt+P` from any app to grab part of the screen; mark them up with pixel-art circles, boxes and arrows.
 - **Drawer and tape**: put finished lists away in the drawer built into the left frame; use the tape dispenser on the right rail to tape lists together so they move as one.
+- **Infinite board & pin threads**: right-drag (or middle-drag) to pan the seamless cork board, scroll to zoom around the cursor, and use the bottom-right zoom bar to reset to `100%` or fit all items. Drag from any note, list, clip, or photo pin to string pixel-art threads into mind maps and chains (double-click to label, right-click to recolor, toggle direction, or cut).
 - **Search**: `Ctrl+F` searches notes, lists, clips and captions on every board.
 - **Automatic backups**: every board and image is backed up daily and can be restored in one click.
 - **中文 / English**: pick a language the first time you open it, and switch anytime in Settings.
@@ -116,11 +118,24 @@ Notes, clips and lists work without any AI; only sorting needs one, picked in Se
 
 | 文件夹 / Folder | 内容 / Contents |
 |---|---|
-| `src/Board` | 板面、便签、清单、夹子、抽屉、胶带、新手教程 / board, notes, lists, clips, drawer, tape, tour |
+| `src/Board` | 板面、视口平移缩放、图钉连线与图分析、便签、清单、夹子、抽屉、胶带、新手教程 / board, viewport, pin threads & graph analysis, notes, lists, clips, drawer, tape, tour |
 | `src/Photos` | 贴图、看图、标记、截图 / photos, viewer, mark-up, screen capture |
-| `src/AI` | 各家 AI 的接入和整理 / AI providers and sorting |
+| `src/AI` | 各家 AI 的接入和整理（支持思维链拓扑）/ AI providers and sorting (chain-aware) |
 | `src/Settings` | 快捷键、备份、语言 / shortcuts, backups, language |
 | `src/Assets` | 字体、图标、像素图、语言包 / fonts, icons, pixel art, language files |
+| `tools` | 零依赖 Python 思维链读取/导出脚本（`corkboard_graph.py`）/ zero-dependency Python CLI for reading/exporting graphs for AI agents |
+
+### 视口快捷键与 AI 思维链脚本 / Viewport shortcuts & AI graph script
+
+- 视口快捷键 / Viewport: `Ctrl+0` 回到 100% 与原点（Reset）、`Ctrl+Shift+0` 居中全览全部卡片（Fit all）、`Ctrl++` / `Ctrl+-` 缩放、`Shift+滚轮` 横向平移。
+- 导出给外部 AI / Export for external AI agents:
+
+```powershell
+python tools/corkboard_graph.py summary
+python tools/corkboard_graph.py chains --board 工作
+python tools/corkboard_graph.py mermaid
+python tools/corkboard_graph.py json --out graph.json
+```
 
 在仓库根目录运行 / From the repository root:
 

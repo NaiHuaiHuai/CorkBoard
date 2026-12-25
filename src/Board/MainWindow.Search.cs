@@ -223,8 +223,7 @@ public partial class MainWindow
         BoardCanvas.UpdateLayout();
         double x = Canvas.GetLeft(view), y = Canvas.GetTop(view);
         double w = view.ActualWidth, h = view.ActualHeight;
-        Scroller.ScrollToHorizontalOffset(Math.Max(0, x + w / 2 - Scroller.ViewportWidth / 2));
-        Scroller.ScrollToVerticalOffset(Math.Max(0, y + h / 2 - Scroller.ViewportHeight / 2));
+        CenterOnWorld(new Point(x + w / 2, y + h / 2), minZoom: 0.65);
 
         var ring = new Border
         {

@@ -77,6 +77,14 @@ public sealed class OrganizeRecord
     public List<string> AddedItemIds { get; set; } = new();
     public List<string> ArchivedNoteIds { get; set; } = new();
     public List<string> OrganizedNoteIds { get; set; } = new();
+
+    /// <summary>本次整理新增的图钉连线 ID（撤销时一并拆掉）。没用过时为 null。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? AddedLinkIds { get; set; }
+
+    /// <summary>本次整理因便签归档而被移除的原连线（撤销时恢复）。没用过时为 null。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<BoardLink>? ArchivedLinks { get; set; }
 }
 
 /// <summary>钉在板上的一张图片。图片文件复制在数据目录的 images 文件夹里，这里只记文件名。</summary>
@@ -98,6 +106,38 @@ public sealed class Tape
     public string Id { get; set; } = NewId.Make();
     public string A { get; set; } = "";
     public string B { get; set; } = "";
+}
+
+/// <summary>一根绕在两枚图钉之间的连线，用来把便签/清单/夹子/图片串成思维导图或思维链。</summary>
+public sealed class BoardLink
+{
+    public string Id { get; set; } = NewId.Make();
+    public string From { get; set; } = "";
+    public string To { get; set; } = "";
+    /// <summary>线色：red / blue / yellow / green / ink。</summary>
+    public string Color { get; set; } = "red";
+    /// <summary>可选的关系标签（如：导致、下一步、参考、分支）。</summary>
+    public string Label { get; set; } = "";
+    /// <summary>是否带方向箭头。默认 true，方便表达思维链与因果顺序。</summary>
+    public bool Directed { get; set; } = true;
+}
+
+/// <summary>板面视口状态：世界原点在视口内的偏移与缩放比例。</summary>
+public sealed class BoardCamera
+{
+    public double X { get; set; }
+    public double Y { get; set; }
+    public double Zoom { get; set; } = 1;
+}
+
+/// <summary>板面元素摆放判断：兼容旧版以 (-1, -1) 表示未摆放，同时允许大底板自由使用负坐标。</summary>
+public static class BoardPlacement
+{
+    public static bool IsUnplaced(double x, double y) => x == -1 && y == -1;
+
+    /// <summary>避免手动拖放恰好停在 (-1, -1) 而被误判为“未摆放”。</summary>
+    public static (double X, double Y) SafeCoords(double x, double y) =>
+        x == -1 && y == -1 ? (0, -1) : (x, y);
 }
 
 /// <summary>钉在板上的夹子，把同主题的便签夹在一起。</summary>
@@ -130,6 +170,14 @@ public sealed class BoardData
     /// <summary>钉在板上的图片。同样没用过就不写进文件。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<Photo>? Photos { get; set; }
+
+    /// <summary>图钉缠线构成的思维导图/思维链连线。没用过就不写进文件。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<BoardLink>? Links { get; set; }
+
+    /// <summary>板面视口（平移与缩放）。未平移缩放时为 null，不写进文件。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BoardCamera? Camera { get; set; }
 
     /// <summary>收进抽屉的清单（通常是做完了的）。没用过抽屉就不写进文件。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -6,13 +6,17 @@ using System.Windows.Media;
 
 namespace CorkBoard;
 
-/// <summary>板上的夹子：一叠纸加一个长尾夹。点一下翻看，拖便签上来就夹住。</summary>
-public sealed class ClipView : Grid
+/// <summary>板上的夹子：一叠纸加一个长尾夹。点一下翻看，拖便签上来就夹住，按住长尾夹拖线连接。</summary>
+public sealed class ClipView : Grid, ILinkableNode
 {
     public const double ViewWidth = 188;
     private const double SpriteHeight = 24;
 
     public Clip Model { get; }
+
+    public string NodeId => Model.Id;
+    public string NodeKind => "clip";
+    public FrameworkElement PinHandle => _sprite;
 
     private readonly PixelFrame _top;
     private readonly Image _sprite;
@@ -102,5 +106,14 @@ public sealed class ClipView : Grid
     {
         _top.Lighten = active;
         ((TranslateTransform)_sprite.RenderTransform).Y = active ? -SpriteHeight / 3 : 0;
+    }
+
+    public Point PinAnchorIn(Canvas canvas) => LinkGeometry.PinCenter(_sprite, canvas);
+
+    public void SetLinkHighlight(bool target, bool inChain)
+    {
+        _top.Lighten = target || inChain;
+        _top.Outline = target ? Pixel.Brush(0xC83E32) : inChain ? Pixel.Brush(0xE8A84A) : Pixel.Ink;
+        ((TranslateTransform)_sprite.RenderTransform).Y = target ? -4 : 0;
     }
 }

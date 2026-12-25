@@ -59,6 +59,8 @@ public partial class MainWindow
                 L.T($"做完的清单拖到这里收起来，板面更清爽。点拉手或按 {KeyOf(Shortcuts.Drawer)} 拉开看。")),
             new(() => Dispenser, L.T("胶带"), () =>
                 L.T("点一下胶带座，再依次点两张清单，就把它们粘成一组，拖一张会一起走。")),
+            new(() => ZoomBar, L.T("大底板和图钉红线"), () =>
+                L.T("右键拖动大底板，滚轮缩放视角；按住任意图钉拖到另一枚图钉上缠红线，串成思维导图和思维链，交给 AI 整理会更准。")),
             new(() => SettingsButton, L.T("搜索和设置"), () =>
                 L.T($"按 {KeyOf(Shortcuts.Search)} 搜所有木板。AI、快捷键、备份都在设置里，所有快捷键都能改。")),
             new(() => null, L.T("准备好了"), () =>

@@ -228,8 +228,10 @@ public partial class MainWindow
 
         FinishSwitchAnimation();
         CancelPull(null);
+        CancelLinking(null);
         // 先让正在编辑的文字落盘（失去焦点时保存），再离开这块板
         Keyboard.ClearFocus();
+        FlushCameraSave();
         Save();
 
         var shot = DropEffect.Capture(BoardHost)?.Image;
@@ -242,8 +244,8 @@ public partial class MainWindow
 
         _store.Switch(id);
         ApplyMaterial();
+        LoadCameraForCurrentBoard();
         Rebuild();
-        Scroller.ScrollToHome();
 
         if (shot is not null) AnimateSlide(shot, width, height, dir);
         AnimateSign(_store.Current);
